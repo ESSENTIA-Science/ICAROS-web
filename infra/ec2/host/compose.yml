@@ -81,6 +81,7 @@ services:
       ICAROS_WEB_INTERNAL_TOKEN: ${ICAROS_WEB_INTERNAL_TOKEN:?}
       DB_CA_BUNDLE_PATH: /etc/icaros-db/ca.pem
       DB_POOL_MAX: "5"
+      ICAROS_RECONCILE: ${ICAROS_RECONCILE:-on}
       # 아래는 Lambda 환경과 같은 이름·값(/etc/icaros/icaros.env)
       DATABASE_URL: ${DATABASE_URL:?}
       DB_TLS_SERVERNAME: ${DB_TLS_SERVERNAME:?}
