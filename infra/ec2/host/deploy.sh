@@ -93,6 +93,7 @@ main() {
   log "배포 web=$web api=$api (현재 web=${cur_web:-없음} api=${cur_api:-없음})"
 
   sync_secrets || die "비밀값 동기화 실패"
+  "$DIR/caddy-snippet.sh" >/dev/null || die "caddy 스니펫 갱신 실패"
   install -d -m 0700 "$DOCKER_CONFIG"
   aws ecr get-login-password --region "$REGION" | docker login -u AWS --password-stdin "$ICAROS_REGISTRY" >/dev/null || die "ECR 로그인 실패"
   WEB_TAG="$web" API_TAG="$api" compose pull web api || die "pull 실패"

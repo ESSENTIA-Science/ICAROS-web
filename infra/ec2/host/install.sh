@@ -5,7 +5,9 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 install -d -m 0755 /opt/icaros /opt/icaros/bin
 install -d -m 0700 /etc/icaros
 install -m 0644 "$SRC/compose.yml" "$SRC/aws-config" "$SRC/aws-config.host" /opt/icaros/
-install -m 0755 "$SRC/deploy.sh" "$SRC/imds-block.sh" /opt/icaros/
+install -m 0755 "$SRC/deploy.sh" "$SRC/imds-block.sh" "$SRC/caddy-snippet.sh" "$SRC/caddy-apply.sh" /opt/icaros/
+install -d -m 0755 /opt/icaros/caddy
+install -m 0644 "$SRC/caddy/icaros.caddy" /opt/icaros/caddy/
 install -m 0755 "$SRC/bin/icaros-creds" "$SRC/bin/icaros-creds-refresh" /opt/icaros/bin/
 install -m 0644 "$SRC"/systemd/icaros-* /etc/systemd/system/
 systemctl daemon-reload
