@@ -45,9 +45,9 @@ export async function checkPublicationJob(jobId: string, io: PollIo) {
 
 /** Edits reach the public site on their own (MSC style): once autosave settles, reflect after a short quiet period. */
 export const AUTO_REFLECT_DELAY_MS = 2000
-export function shouldAutoReflect(state: { revision: number; publishedRevision: number; pending: number; errors: readonly unknown[]; jobId: string | null },
+export function shouldAutoReflect(state: { revision: number; publishedRevision: number; ownUnpublished: boolean; pending: number; errors: readonly unknown[]; jobId: string | null },
   posting: boolean, lastAttemptRevision: number | null) {
-  return !posting && state.jobId === null && state.pending === 0 && state.errors.length === 0 &&
+  return !posting && state.ownUnpublished && state.jobId === null && state.pending === 0 && state.errors.length === 0 &&
     state.revision > state.publishedRevision && state.revision !== lastAttemptRevision
 }
 

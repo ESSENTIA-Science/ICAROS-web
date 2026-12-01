@@ -66,12 +66,13 @@ it('keeps polling on 503', async () => {
 })
 
 it('reflects automatically once autosave settles, once per revision', () => {
-  const base = { revision: 3, publishedRevision: 2, pending: 0, errors: [] as unknown[], jobId: null as string | null }
+  const base = { revision: 3, publishedRevision: 2, ownUnpublished: true, pending: 0, errors: [] as unknown[], jobId: null as string | null }
   expect(shouldAutoReflect(base, false, null)).toBe(true)
   expect(shouldAutoReflect({ ...base, pending: 1 }, false, null)).toBe(false)
   expect(shouldAutoReflect({ ...base, errors: ['x'] }, false, null)).toBe(false)
   expect(shouldAutoReflect({ ...base, jobId: 'job' }, false, null)).toBe(false)
   expect(shouldAutoReflect(base, true, null)).toBe(false)
+  expect(shouldAutoReflect({ ...base, ownUnpublished: false }, false, null)).toBe(false)
   expect(shouldAutoReflect({ ...base, publishedRevision: 3 }, false, null)).toBe(false)
   expect(shouldAutoReflect(base, false, 3)).toBe(false)
   expect(shouldAutoReflect({ ...base, revision: 4 }, false, 3)).toBe(true)

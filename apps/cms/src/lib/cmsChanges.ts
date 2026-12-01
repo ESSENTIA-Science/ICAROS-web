@@ -65,6 +65,8 @@ function snapshot() {
   const jobId = Object.keys(durable.jobs).sort()[0] ?? null
   const job = jobId ? durable.jobs[jobId] : undefined
   return { ...durable, revision: total(durable.counters), publishedRevision: total(durable.publishedCounters),
+    // Only the tab that made an edit reflects it automatically; other tabs just observe.
+    ownUnpublished: (durable.counters[tabId] ?? 0) > (durable.publishedCounters[tabId] ?? 0),
     jobId, jobRevision: job?.revision ?? 0, jobStorageKey: job?.storageKey ?? null, pending: [...tasks.values()].filter(task => task.dirty || task.saving).length,
     errors: [...tasks.values()].filter(task => task.error).map(task => task.error) }
 }
