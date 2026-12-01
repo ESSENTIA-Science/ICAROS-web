@@ -89,7 +89,7 @@ main() {
   is_sha "$web" && is_sha "$api" || die "web·api 태그가 모두 필요합니다(첫 배포는 둘 다 지정)."
   "$DIR/bin/icaros-creds" >/dev/null || die "단기 자격 증명이 없습니다(systemctl status icaros-creds.timer)."
 
-  mkdir -p "$(dirname "$LOCK")"; exec 9>"$LOCK"; flock -n 9 || die "다른 배포가 진행 중입니다."
+  mkdir -p "$(dirname "$LOCK")"; exec 9>"$LOCK"; flock -w 600 9 || die "다른 배포가 10분 넘게 진행 중입니다."
   log "배포 web=$web api=$api (현재 web=${cur_web:-없음} api=${cur_api:-없음})"
 
   sync_secrets || die "비밀값 동기화 실패"
