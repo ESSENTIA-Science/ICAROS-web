@@ -108,7 +108,7 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
   return <div className="editorGrid">
     <section className="card editor" aria-label="콘텐츠 편집">
       <div className="cardHead"><h3>편집</h3><span className="mono">{record.id}</span></div>
-      <p className="hint">변경 사항은 오른쪽 미리보기에 즉시 반영됩니다. 우측 상단의 변경사항 반영하기를 누르면 저장된 다른 수정도 함께 빌드되어 공개됩니다.</p>
+      <p className="hint">변경 사항은 오른쪽 미리보기에 즉시 반영됩니다. 저장되면 몇 초 안에 사이트에도 자동 반영됩니다.</p>
       {kind === 'posts' && <p className="hint">작성자 표시는 ESSENTIA가 관리합니다.</p>}
       {error && <p className="notice error" role="alert">{error}</p>}
       {message && <p className="notice" role="status">{message}</p>}

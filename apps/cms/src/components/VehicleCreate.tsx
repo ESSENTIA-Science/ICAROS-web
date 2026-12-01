@@ -97,9 +97,9 @@ export default function VehicleCreate({ onCreated, onCancel }: {
   }
   return <form className="card editor" onSubmit={event => { event.preventDefault(); void autosave.flush().catch(() => {}) }}>
     <h3>새 기체 추가</h3>
-    <p className="hint">필수 항목을 입력하면 비공개 초안을 자동 생성합니다. 미완성 입력은 이 브라우저에 보관합니다. 상단의 ‘변경사항 반영하기’에서 저장된 변경을 사이트에 반영합니다.</p>
+    <p className="hint">필수 항목을 입력하면 비공개 초안을 자동 생성합니다. 미완성 입력은 이 브라우저에 보관합니다. 저장된 변경은 사이트에 자동 반영됩니다.</p>
     {(error || autosave.error) && <p className="notice error" role="alert">{error || autosave.error}</p>}
-    <p className="hint" role="status">{dirty && !valid ? '필수 항목을 입력하거나 취소해야 ‘변경사항 반영하기’를 사용할 수 있습니다.' : autosave.status === 'pending' ? '자동 저장 대기 중…' : ''}</p>
+    <p className="hint" role="status">{dirty && !valid ? '필수 항목을 입력하거나 취소해야 사이트에 반영됩니다.' : autosave.status === 'pending' ? '자동 저장 대기 중…' : ''}</p>
     {conflict && <div className="notice" role="status"><p>기체 생성 또는 저장이 다른 변경과 충돌했습니다. 내 입력은 보존되어 있습니다.</p><button type="button" disabled={busy} onClick={() => void readLatest()}>내 수정본 유지하며 최신본 확인</button>{latestChecked && <><pre>{latestVehicle ? JSON.stringify(editable('rockets', latestVehicle), null, 2) : '같은 주소의 기체가 없습니다. 재적용하면 입력한 주소로 생성을 재시도합니다.'}</pre><button type="button" disabled={busy} onClick={reapply}>내 수정본 재적용</button><button type="button" disabled={busy} onClick={cancel}>수정본 폐기</button></>}</div>}
     <div className="fields">
       <label>기체 이름<input disabled={demo || busy || completed} required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
