@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import PublicationControls, { checkPublicationJob, warnBeforeLeaving } from './PublicationControls'
+import PublicationControls, { checkPublicationJob, shouldAutoReflect, warnBeforeLeaving } from './PublicationControls'
 import { api, ApiError } from '../lib/api/client'
 import { completeCmsPublication, getCmsChanges, noteCmsChange, startCmsPublication } from '../lib/cmsChanges'
 
 it('places one global publication action alongside the saving state', () => {
   const html = renderToStaticMarkup(<PublicationControls />)
-  expect(html).toContain('변경사항 반영하기')
+  expect(html).toContain('지금 반영하기')
   expect(html).not.toContain('사이트 전체 게시</button>')
 })
 
@@ -63,4 +63,17 @@ it('keeps polling on 503', async () => {
   expect(getCmsChanges().jobId).toBe('flaky-job')
   expect(io.onSessionExpired).not.toHaveBeenCalled()
   completeCmsPublication('flaky-job')
+})
+
+it('reflects automatically once autosave settles, once per revision', () => {
+  const base = { revision: 3, publishedRevision: 2, ownUnpublished: true, pending: 0, errors: [] as unknown[], jobId: null as string | null }
+  expect(shouldAutoReflect(base, false, null)).toBe(true)
+  expect(shouldAutoReflect({ ...base, pending: 1 }, false, null)).toBe(false)
+  expect(shouldAutoReflect({ ...base, errors: ['x'] }, false, null)).toBe(false)
+  expect(shouldAutoReflect({ ...base, jobId: 'job' }, false, null)).toBe(false)
+  expect(shouldAutoReflect(base, true, null)).toBe(false)
+  expect(shouldAutoReflect({ ...base, ownUnpublished: false }, false, null)).toBe(false)
+  expect(shouldAutoReflect({ ...base, publishedRevision: 3 }, false, null)).toBe(false)
+  expect(shouldAutoReflect(base, false, 3)).toBe(false)
+  expect(shouldAutoReflect({ ...base, revision: 4 }, false, 3)).toBe(true)
 })

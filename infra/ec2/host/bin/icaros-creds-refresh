@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# 호스트 경로: /opt/icaros/bin/icaros-creds-refresh   (icaros-creds.service 가 root 로 실행)
+#
+# 인스턴스 역할(essentia-api-ec2, 호스트의 IMDS)로 icaros-runtime 역할을 assume 해 /run/icaros 를 원자적으로 갱신한다.
+#   /run/icaros/gen-<epoch>/{credentials.json,expires_epoch}  → 새로 쓰고
+#   /run/icaros/current -> gen-<epoch>                         → rename 으로 교체(읽는 쪽은 옛 것 또는 새 것만 본다)
+# 파일은 root:ICAROS_CONTAINER_GID 0640 — 컨테이너의 node(1000) 만 읽는다.
+set -euo pipefail
+
+ROLE_ARN="${ICAROS_ROLE_ARN:-arn:aws:iam::009144422504:role/icaros-runtime}"
+REGION="${AWS_REGION:-ap-northeast-2}"
+OUT="${ICAROS_CREDS_DIR:-/run/icaros}"
+GID="${ICAROS_CONTAINER_GID:-1000}"
+DURATION="${ICAROS_CREDS_DURATION:-3600}"
+AWS="${AWS_BIN:-aws}"
+
+umask 027
+install -d -m 0750 -o root -g "$GID" "$OUT"
+
+read -r akid secret token expiration < <(
+  "$AWS" sts assume-role \
+    --region "$REGION" \
+    --role-arn "$ROLE_ARN" \
+    --role-session-name "icaros-host-$(hostname -s)" \
+    --duration-seconds "$DURATION" \
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken,Expiration]' \
+    --output text
+)
+for v in "$akid" "$secret" "$token" "$expiration"; do
+  [[ -n "$v" && "$v" != "None" ]] || { echo "icaros-creds-refresh: assume-role 응답이 비었습니다." >&2; exit 1; }
+done
+expires_epoch="$(date -d "$expiration" +%s)"
+
+gen="gen-$(date +%s)-$$"
+tmpdir="$OUT/.$gen"
+install -d -m 0750 -o root -g "$GID" "$tmpdir"
+printf '{"Version":1,"AccessKeyId":"%s","SecretAccessKey":"%s","SessionToken":"%s","Expiration":"%s"}\n' \
+  "$akid" "$secret" "$token" "$expiration" >"$tmpdir/credentials.json"
+printf '%s\n' "$expires_epoch" >"$tmpdir/expires_epoch"
+chown root:"$GID" "$tmpdir"/*
+chmod 0640 "$tmpdir"/*
+mv "$tmpdir" "$OUT/$gen"
+
+# 심볼릭 링크를 임시 이름으로 만든 뒤 rename — current 가 없는 순간이 없다.
+ln -sfn "$gen" "$OUT/.current.tmp"
+mv -Tf "$OUT/.current.tmp" "$OUT/current"
+
+# 직전 세대 하나만 남긴다(읽는 중인 프로세스 보호).
+find "$OUT" -maxdepth 1 -type d -name 'gen-*' ! -name "$gen" -printf '%T@ %p\n' \
+  | sort -rn | tail -n +2 | cut -d' ' -f2- | xargs -r rm -rf --
+
+echo "icaros-creds-refresh: 갱신 완료(만료 $expiration)"

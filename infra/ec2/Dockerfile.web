@@ -1,0 +1,40 @@
+# ICAROS public web on EC2 (arm64). Build context = repository root.
+#   docker build -f infra/ec2/Dockerfile.web --build-context snapshot=<dir with snapshot.json> \
+#     --build-arg SNAPSHOT_SHA256=<sha> --build-arg ICAROS_BUILD_ID=<git sha> .
+# The build snapshot only seeds prerendered pages; at start the container selects the current
+# publication from S3 and revalidates every page (infra/ec2/web-server.mjs).
+FROM node:22-bookworm-slim AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/cms/package.json apps/cms/package.json
+COPY packages packages
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY apps/web apps/web
+COPY infra/release infra/release
+ARG SNAPSHOT_SHA256
+ARG ICAROS_BUILD_ID
+COPY --from=snapshot snapshot.json /snapshot/snapshot.json
+ENV ICAROS_SNAPSHOT=/snapshot/snapshot.json ICAROS_SNAPSHOT_SHA256=${SNAPSHOT_SHA256} ICAROS_BUILD_ID=${ICAROS_BUILD_ID} \
+    NEXT_TELEMETRY_DISABLED=1
+RUN npm run build -w @icaros/web
+# Snapshot validator + S3 client for the container entry point, outside the traced Next.js tree.
+RUN mkdir -p /runtime && cd /runtime && npm init -y >/dev/null && \
+    npm install --no-audit --no-fund --omit=dev unified@11.0.5 remark-parse@11.0.0 remark-directive@4.0.0 @aws-sdk/client-s3@3.1146.0 >/dev/null
+
+FROM node:22-bookworm-slim AS prod
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 ICAROS_CONTROL_PORT=3001
+WORKDIR /app
+COPY --from=build --chown=1000:1000 /repo/apps/web/.next/standalone/ /app/
+COPY --from=build --chown=1000:1000 /repo/apps/web/.next/static /app/apps/web/.next/static
+COPY --from=build /repo/apps/web/public /app/apps/web/public
+COPY --from=build /runtime/node_modules /app/runtime/node_modules
+COPY --from=build /repo/apps/web/scripts/snapshot-contract.mjs /app/runtime/contract/apps/web/scripts/snapshot-contract.mjs
+COPY --from=build /repo/infra/release/compat-media-index.mjs /app/runtime/contract/infra/release/compat-media-index.mjs
+COPY infra/ec2/web-server.mjs /app/runtime/web-server.mjs
+RUN printf '{"type":"module"}\n' > /app/runtime/package.json && mkdir -p /data && chown 1000:1000 /data
+USER 1000:1000
+EXPOSE 3000 3001
+HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=40s \
+  CMD node -e "fetch('http://127.0.0.1:3000/public-version/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "/app/runtime/web-server.mjs"]

@@ -1,0 +1,41 @@
+# ICAROS 사이트 블록. /etc/essentia/Caddyfile 끝에 붙인다(다른 사이트 블록은 건드리지 않는다).
+# 적용: 백업 → 추가 → caddy validate → reload → 실패 시 백업 복구 (infra/ec2/host/caddy-apply.sh)
+#
+# 오리진 전용: CloudFront 만 X-Icaros-Origin 비밀 헤더를 붙인다. 없으면 403.
+#   비밀값은 SSM /icaros/ec2/env → caddy-snippet.sh 가 caddy-data 볼륨(/data/icaros/origin.caddy)에 쓴다.
+# 인증서: HTTP-01. CloudFront 의 /.well-known/acme-challenge/* 동작이 이 호스트 :80 으로 보낸다(Host 전달).
+# caddy 는 network_mode: host 라 127.0.0.1:3200·3201 이 곧 ICAROS 컨테이너의 루프백 publish 다.
+
+icaros.kr {
+	import /data/icaros/origin.caddy
+	encode zstd gzip
+	handle @icaros_origin {
+		# 공개 사이트에서 API 는 레거시 미디어 URL 만 받는다(관리 API 는 cms.icaros.kr).
+		handle /api/media/* {
+			reverse_proxy 127.0.0.1:3201
+		}
+		handle /api* {
+			respond 404
+		}
+		handle /icaros-internal/* {
+			respond 404
+		}
+		handle {
+			reverse_proxy 127.0.0.1:3200
+		}
+	}
+	respond 403
+}
+
+cms.icaros.kr {
+	import /data/icaros/origin.caddy
+	handle @icaros_origin {
+		handle /api* {
+			request_body {
+				max_size 2MB
+			}
+			reverse_proxy 127.0.0.1:3201
+		}
+	}
+	respond 403
+}

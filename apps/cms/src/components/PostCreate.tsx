@@ -118,7 +118,7 @@ export default function PostCreate({ onCreated }: { onCreated: (post: Post) => v
     <div className="cardHead"><h3>새 게시글</h3></div>
     <p className="hint">제목·날짜·본문을 입력하면 초안을 자동 생성합니다. 미완성 입력은 이 브라우저에 보관합니다. 작성자 표시는 서버에서 지정합니다.</p>
     {(error || autosave.error) && <p className="notice error" role="alert">{error || autosave.error}</p>}
-    <p className="hint" role="status">{busy ? '초안 저장 중…' : dirty && !valid ? '필수 항목을 입력하거나 입력을 취소해야 ‘변경사항 반영하기’를 사용할 수 있습니다.' : autosave.status === 'pending' ? '자동 저장 대기 중…' : ''}</p>
+    <p className="hint" role="status">{busy ? '초안 저장 중…' : dirty && !valid ? '필수 항목을 입력하거나 입력을 취소해야 사이트에 반영됩니다.' : autosave.status === 'pending' ? '자동 저장 대기 중…' : ''}</p>
     {conflict && <div className="notice" role="status"><p>다른 변경과 충돌했습니다. 내 입력은 보존되어 있습니다.</p><button type="button" disabled={busy} onClick={() => void readLatest()}>내 수정본 유지하며 최신본 확인</button>{latestChecked && <><pre>{latestPost ? JSON.stringify(latestPost, null, 2) : record.current ? '서버에서 삭제된 게시글입니다.' : '생성 확인 응답을 받지 못했습니다. 재적용하면 같은 생성 키와 처음 전송한 내용으로 다시 확인합니다.'}</pre><button type="button" disabled={busy || (!latestPost && Boolean(record.current))} onClick={() => resolveConflict(true)}>내 수정본 재적용</button><button type="button" disabled={busy} onClick={() => resolveConflict(false)}>수정본 폐기</button></>}</div>}
     <div className="fields"><label>제목<input value={title} disabled={demo || completed || (conflict && busy)} onChange={event => change({ title: event.target.value })} /></label>
       <label>표시 날짜<input type="date" value={displayDate} disabled={demo || completed || (conflict && busy)} onChange={event => change({ displayDate: event.target.value })} required /></label>

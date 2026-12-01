@@ -1,0 +1,4 @@
+# 호스트 경로: /opt/icaros/aws-config.host (deploy.sh 가 SSM 비밀값을 읽을 때만 쓴다)
+[profile icaros-runtime]
+credential_process = /opt/icaros/bin/icaros-creds
+region = ap-northeast-2

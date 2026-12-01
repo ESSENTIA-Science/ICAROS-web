@@ -1,12 +1,15 @@
-name: Deploy public Web to AWS
+name: Deploy public Web to EC2
 
+# 공개 웹은 essentia-backend 의 icaros-prod compose(web)로 서비스한다(infra/ec2).
+# 테스트 → 현재 게시 스냅샷으로 arm64 이미지 빌드 → ECR icaros-web:<sha> → SSM ICAROS-Deploy(deploy.sh --web)
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/deploy-web.yml'
       - 'apps/web/**'
-      - 'infra/g/**'
+      - 'infra/ec2/**'
+      - 'infra/release/**'
       - 'packages/**'
       - 'package.json'
       - 'package-lock.json'
@@ -20,16 +23,17 @@ concurrency:
   group: icaros-public-production
   cancel-in-progress: false
 
+env:
+  AWS_REGION: ap-northeast-2
+  ECR_REPOSITORY: icaros-web
+  INSTANCE_NAME_TAG: essentia-backend
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ vars.ICAROS_BUILD_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
     env:
-      AWS_REGION: ap-northeast-2
       ICAROS_G_BUCKET: ${{ vars.ICAROS_G_BUCKET }}
-      ICAROS_G_STACK: ${{ vars.ICAROS_G_STACK }}
-      ICAROS_PUBLIC_DISTRIBUTION_ID: ${{ vars.ICAROS_PUBLIC_DISTRIBUTION_ID }}
-      ICAROS_WEB_FUNCTION: ${{ vars.ICAROS_WEB_FUNCTION }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,10 +46,26 @@ jobs:
         with:
           role-to-assume: ${{ vars.ICAROS_WEB_DEPLOY_ROLE_ARN }}
           aws-region: ap-northeast-2
+      # 현재 게시 포인터의 스냅샷을 받아 SHA-256 을 확인한다(ICAROS_SNAPSHOT·ICAROS_SNAPSHOT_SHA256).
       - run: python3 infra/g/deploy.py prepare
-      - name: Build OpenNext from the verified snapshot
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-qemu-action@v3
+        with: { platforms: arm64 }
+      - uses: docker/setup-buildx-action@v3
+      - name: Build & push icaros-web:${{ github.sha }}
         run: |
-          rm -rf apps/web/.open-next
-          cd apps/web
-          ../../node_modules/.bin/open-next build
-      - run: python3 infra/g/deploy.py publish
+          docker buildx build --platform linux/arm64 --target prod --provenance=false --sbom=false \
+            -f infra/ec2/Dockerfile.web \
+            --build-context "snapshot=$(dirname "$ICAROS_SNAPSHOT")" \
+            --build-arg "SNAPSHOT_SHA256=$ICAROS_SNAPSHOT_SHA256" \
+            --build-arg "ICAROS_BUILD_ID=$GITHUB_SHA" \
+            --cache-from type=gha,scope=icaros-web-arm64 --cache-to type=gha,mode=max,scope=icaros-web-arm64 \
+            -t "${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$GITHUB_SHA" --push .
+      - name: Deploy via SSM
+        run: bash infra/ec2/ci-deploy.sh web "$GITHUB_SHA"
+      - name: Public smoke
+        run: |
+          for path in / /member/ /posts/ /vehicles/ /sitemap.xml; do
+            curl -fsS -o /dev/null -H 'Cache-Control: no-cache' "https://icaros.kr$path" || { echo "::error::smoke $path"; exit 1; }
+          done
