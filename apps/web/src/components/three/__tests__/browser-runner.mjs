@@ -107,8 +107,10 @@ try {
     return performance.now() - idle.at >= 150
   })
   assert.equal(await rendered(350), 0, 'actual ModelStage observer must stop offscreen detail')
-  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100)
-  assert.ok(await rendered(150) > 0, 'actual ModelStage observer must resume detail')
+  const beforeResume = (await read()).renders
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForFunction(expected => window.graphicsHarness.stats.renders > expected, beforeResume, { timeout: 2000 })
+    .catch(() => assert.fail('actual ModelStage observer must resume detail'))
   assert.equal(glbNetworkRequests, observedDetailRequests)
   await page.getByRole('button', { name: 'synthetic-stage 3D 모델 크게 보기', exact: true }).click()
   await page.waitForSelector('[aria-modal=true]')
@@ -123,8 +125,11 @@ try {
   await page.waitForTimeout(200)
   assert.equal(await rendered(350), 0, 'static hero must sleep after two-frame readiness')
   assert.equal((await read()).roomDisposes, 1)
+  // Snapshot before scrolling: the reframe can render before a post-scroll read() returns.
+  const beforeReframe = (await read()).renders
   await page.evaluate(() => scrollTo(0, 100))
-  assert.ok(await rendered(150) > 0, 'static hero must reframe after scrolling')
+  await page.waitForFunction(expected => window.graphicsHarness.stats.renders > expected, beforeReframe, { timeout: 2000 })
+    .catch(() => assert.fail('static hero must reframe after scrolling'))
   await page.waitForTimeout(200)
   assert.equal(await rendered(350), 0)
   await page.evaluate(() => scrollTo(0, 1800)); await page.waitForTimeout(200)

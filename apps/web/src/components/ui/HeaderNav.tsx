@@ -66,7 +66,8 @@ export default function HeaderNav({ items }: { items: readonly HeaderNavItem[] }
         toggleRef.current?.focus()
         return
       }
-      if (e.key !== 'Tab') return
+      // 브레이크포인트를 넘은 뒤 닫힘이 반영되기 전 프레임에도 데스크톱 Tab 을 가두지 않는다.
+      if (e.key !== 'Tab' || !mobile.matches) return
 
       const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled])'
