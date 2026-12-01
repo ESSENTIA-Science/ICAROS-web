@@ -39,3 +39,8 @@ cms.icaros.kr {
 	}
 	respond 403
 }
+
+# www 는 icaros.kr 로 보낸다. 인증서가 없으면 CloudFront→오리진 TLS 가 실패해 www 전체가 502 가 된다.
+www.icaros.kr {
+	redir https://icaros.kr{uri} permanent
+}
