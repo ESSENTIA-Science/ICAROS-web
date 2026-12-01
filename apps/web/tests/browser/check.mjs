@@ -69,9 +69,20 @@ try {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.waitForFunction(() => document.body.style.overflow !== 'hidden')
     assert.equal(await page.getByRole('button', { name: '메뉴 열기', includeHidden: true }).getAttribute('aria-expanded'), 'false')
-    await page.locator('#nav-menu a').last().focus()
+    // Focus must actually land on the last link before Tab; otherwise Chrome continues from the
+    // hidden toggle and the next stop is the first menu link, which looks like a stuck focus trap.
+    const lastLink = page.locator('#nav-menu a').last()
+    await lastLink.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => {
+      const links = document.querySelectorAll('#nav-menu a')
+      const last = links[links.length - 1]
+      last?.focus()
+      return document.activeElement === last
+    }, undefined, { timeout: 2000 })
     await page.keyboard.press('Tab')
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), '#support')
+    const afterTab = await page.evaluate(() => ({ href: document.activeElement?.getAttribute('href') ?? null,
+      overflow: document.body.style.overflow, mobile: matchMedia('(max-width: 767px)').matches, width: innerWidth }))
+    assert.equal(afterTab.href, '#support', `Tab after desktop resize: ${JSON.stringify(afterTab)}`)
     await page.setViewportSize({ width: 390, height: 844 })
     assert.equal(await page.getByRole('button', { name: '메뉴 열기' }).getAttribute('aria-expanded'), 'false')
     await page.close()
