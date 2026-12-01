@@ -1,0 +1,14 @@
+# 호스트 경로: /etc/systemd/system/icaros-creds.timer
+# 자격 증명 수명 1시간, 15분마다 갱신. 부팅 직후에도 바로 한 번 돈다.
+[Unit]
+Description=Refresh ICAROS short-lived credentials every 15 minutes
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=15min
+AccuracySec=30s
+Persistent=true
+Unit=icaros-creds.service
+
+[Install]
+WantedBy=timers.target

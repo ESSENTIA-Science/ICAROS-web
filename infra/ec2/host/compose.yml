@@ -1,0 +1,120 @@
+# ICAROS 운영 런타임(essentia-backend 호스트). 호스트 경로: /opt/icaros/compose.yml
+# /opt/icaros/deploy.sh 로만 올린다. 이미지 태그는 release.env 의 WEB_TAG·API_TAG(각 저장소 40자 git SHA).
+# 비밀값: /etc/icaros/icaros.env (root 0600, deploy.sh 가 SSM /icaros/ec2/env 에서 갱신)
+#
+# 격리 원칙(MSC 와 같다)
+#   - ESSENTIA·MSC 컨테이너와 네트워크를 공유하지 않는다. icaros_net 10.251.0.0/24.
+#   - 메모리 상한 = swap 포함 상한, oom_score_adj 500 (ESSENTIA 보다 먼저 죽는다).
+#   - IMDS 는 imds-block.sh 로 막고, AWS 자격 증명은 icaros-runtime 역할의 단기 자격 증명만 쓴다.
+#   - 외부 노출은 Caddy(호스트 네트워크) → 127.0.0.1:3200(web)·3201(api) 뿐.
+name: icaros-prod
+
+x-hardening: &hardening
+  init: true
+  restart: unless-stopped
+  read_only: true
+  user: "1000:1000"
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  oom_score_adj: 500
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  networks: [icaros_net]
+
+x-aws-env: &aws-env
+  AWS_EC2_METADATA_DISABLED: "true"
+  AWS_REGION: ap-northeast-2
+  AWS_CONFIG_FILE: /etc/icaros-aws/config
+  AWS_SHARED_CREDENTIALS_FILE: /dev/null
+  AWS_PROFILE: icaros-runtime
+
+x-aws-mounts: &aws-mounts
+  - { type: bind, source: /opt/icaros/aws-config, target: /etc/icaros-aws/config, read_only: true }
+  - { type: bind, source: /opt/icaros/bin/icaros-creds, target: /usr/local/bin/icaros-creds, read_only: true }
+  - { type: bind, source: /run/icaros, target: /run/icaros, read_only: true }
+
+services:
+  web:
+    <<: *hardening
+    image: ${ICAROS_REGISTRY:-009144422504.dkr.ecr.ap-northeast-2.amazonaws.com}/icaros-web:${WEB_TAG:?WEB_TAG 필요}
+    # Next ISR 은 .next/server/app 의 사전 렌더 파일을 제자리에서 갱신한다. 이 서비스만 쓰기 가능 루트.
+    read_only: false
+    ports: ["127.0.0.1:3200:3000"]
+    expose: ["3001"]
+    mem_limit: 288m
+    memswap_limit: 288m
+    cpus: 0.75
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /data:rw,noexec,nosuid,size=32m,uid=1000,gid=1000
+    environment:
+      <<: *aws-env
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=192
+      SNAPSHOT_BUCKET: ${SNAPSHOT_BUCKET:?}
+      ICAROS_FASTPATH_SECRET: ${ICAROS_FASTPATH_SECRET:?}
+      ICAROS_WEB_INTERNAL_TOKEN: ${ICAROS_WEB_INTERNAL_TOKEN:?}
+    volumes: *aws-mounts
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/public-version/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  api:
+    <<: *hardening
+    image: ${ICAROS_REGISTRY:-009144422504.dkr.ecr.ap-northeast-2.amazonaws.com}/icaros-api:${API_TAG:?API_TAG 필요}
+    ports: ["127.0.0.1:3201:8787"]
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.5
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    environment:
+      <<: *aws-env
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=128
+      PORT: "8787"
+      ICAROS_PUBLICATION_MODE: g-http
+      ICAROS_WEB_INTERNAL_URL: http://web:3001
+      ICAROS_WEB_INTERNAL_TOKEN: ${ICAROS_WEB_INTERNAL_TOKEN:?}
+      DB_CA_BUNDLE_PATH: /etc/icaros-db/ca.pem
+      DB_POOL_MAX: "5"
+      # 아래는 Lambda 환경과 같은 이름·값(/etc/icaros/icaros.env)
+      DATABASE_URL: ${DATABASE_URL:?}
+      DB_TLS_SERVERNAME: ${DB_TLS_SERVERNAME:?}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_PREFIX: ${S3_PREFIX:?}
+      SNAPSHOT_BUCKET: ${SNAPSHOT_BUCKET:?}
+      RELEASE_BUCKET: ${RELEASE_BUCKET:?}
+      PUBLIC_MEDIA_BUCKET: ${PUBLIC_MEDIA_BUCKET:?}
+      PUBLIC_MEDIA_ORIGIN: ${PUBLIC_MEDIA_ORIGIN:?}
+      ICAROS_LEGACY_MEDIA_BUCKETS: ${ICAROS_LEGACY_MEDIA_BUCKETS:-}
+      ADMIN_ALLOWED_ORIGINS: ${ADMIN_ALLOWED_ORIGINS:?}
+      BUILD_WORKER_TOKEN: ${BUILD_WORKER_TOKEN:?}
+      WEB_SOURCE_REVISION: ${WEB_SOURCE_REVISION:?}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+      COGNITO_DOMAIN: ${COGNITO_DOMAIN:-}
+      COGNITO_CALLBACK_URL: ${COGNITO_CALLBACK_URL:-}
+      COGNITO_ADMIN_GROUP: ${COGNITO_ADMIN_GROUP:-}
+      ESSENTIA_SERVICE_ORIGIN: ${ESSENTIA_SERVICE_ORIGIN:-}
+      ESSENTIA_SERVICE_TOKEN: ${ESSENTIA_SERVICE_TOKEN:-}
+      ESSENTIA_SERVICE_CATEGORY: ${ESSENTIA_SERVICE_CATEGORY:-}
+      ESSENTIA_AUTHOR_LABEL: ${ESSENTIA_AUTHOR_LABEL:-}
+    volumes:
+      - { type: bind, source: /opt/icaros/aws-config, target: /etc/icaros-aws/config, read_only: true }
+      - { type: bind, source: /opt/icaros/bin/icaros-creds, target: /usr/local/bin/icaros-creds, read_only: true }
+      - { type: bind, source: /run/icaros, target: /run/icaros, read_only: true }
+      - { type: bind, source: /etc/icaros/db-ca.pem, target: /etc/icaros-db/ca.pem, read_only: true }
+    depends_on:
+      web: { condition: service_healthy }
+
+networks:
+  icaros_net:
+    name: icaros_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.251.0.0/24

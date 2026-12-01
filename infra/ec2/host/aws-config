@@ -1,0 +1,4 @@
+# 호스트 경로: /opt/icaros/aws-config (컨테이너에 /etc/icaros-aws/config 로 읽기 전용)
+[profile icaros-runtime]
+credential_process = /usr/local/bin/icaros-creds
+region = ap-northeast-2

@@ -1,0 +1,16 @@
+# 호스트 경로: /etc/systemd/system/icaros-imds-block.service
+# 재부팅·docker 재시작 뒤에도 DOCKER-USER 의 IMDS 차단 규칙을 다시 넣는다(imds-block.sh 는 멱등).
+[Unit]
+Description=Block IMDS from ICAROS docker network (10.251.0.0/24)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/icaros/imds-block.sh apply
+ExecStop=/opt/icaros/imds-block.sh remove
+
+[Install]
+WantedBy=docker.service

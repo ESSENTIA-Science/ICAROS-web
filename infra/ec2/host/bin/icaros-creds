@@ -1,0 +1,30 @@
+#!/bin/sh
+# credential_process. 호스트 경로: /opt/icaros/bin/icaros-creds (컨테이너에 /usr/local/bin/icaros-creds 로 읽기 전용 마운트)
+#
+# /run/icaros/current -> gen-<epoch> (상대 심볼릭 링크, icaros-creds-refresh 가 원자적으로 바꾼다)
+#   gen-*/credentials.json : AWS credential_process 형식(Version 1, Expiration 포함)
+#   gen-*/expires_epoch    : 만료 시각(UNIX 초). 날짜 파싱 없이 비교하려고 따로 둔다.
+# 만료됐거나 ICAROS_CREDS_SKEW 초(기본 120) 안에 만료되면 실패한다 — 만료된 키를 SDK 에 넘기지 않는다.
+# node:22-slim(dash)과 호스트 양쪽에서 돌도록 POSIX sh 로 쓴다.
+set -eu
+
+dir="${ICAROS_CREDS_DIR:-/run/icaros}/current"
+skew="${ICAROS_CREDS_SKEW:-120}"
+
+if [ ! -r "$dir/credentials.json" ] || [ ! -r "$dir/expires_epoch" ]; then
+  echo "icaros-creds: $dir 에 자격 증명이 없습니다(icaros-creds.timer 확인)." >&2
+  exit 1
+fi
+
+expires="$(cat "$dir/expires_epoch")"
+case "$expires" in
+  ''|*[!0-9]*) echo "icaros-creds: expires_epoch 형식 오류" >&2; exit 1 ;;
+esac
+
+now="$(date +%s)"
+if [ $((now + skew)) -ge "$expires" ]; then
+  echo "icaros-creds: 자격 증명이 만료됐거나 곧 만료됩니다(expires=$expires now=$now)." >&2
+  exit 1
+fi
+
+cat "$dir/credentials.json"
