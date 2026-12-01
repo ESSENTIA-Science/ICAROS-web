@@ -3,8 +3,8 @@
 set -euo pipefail
 CADDYFILE=/etc/essentia/Caddyfile
 BLOCK=/opt/icaros/caddy/icaros.caddy
-MARK_BEGIN="# >>> icaros (managed by /opt/icaros/caddy-apply.sh)"
-MARK_END="# <<< icaros"
+MARK_BEGIN="# >>> icaros managed block (caddy-apply.sh)"
+MARK_END="# <<< icaros managed block"
 backup="$CADDYFILE.bak-icaros-$(date +%Y%m%d%H%M%S)"
 cp -p "$CADDYFILE" "$backup"
 tmp="$(mktemp)"
