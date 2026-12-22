@@ -9,6 +9,7 @@ import Preview from './Preview'
 import { resourcesApi } from '../lib/api/resources'
 import MarkdownField from './MarkdownField'
 import ImagePreview from './ImagePreview'
+import YouTubeField from './YouTubeField'
 import type { ResourceRecord } from '../lib/resources'
 import VehicleClassification from './VehicleClassification'
 import { preserveOnSessionExpiry, restoredMessage, takeExpiredDraft } from '../lib/sessionRecovery'
@@ -117,7 +118,8 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
         setChosenType(next)
         setDraft(previous => ({ ...previous, series: vehicleSeries.find(series => series.typeId === next)?.id ?? '' }))
       }} onSeriesChange={next => setDraft(previous => ({ ...previous, series: next }))} />}
-      <div className="fields">{(fields as Partial<Record<ContentKind, readonly (readonly [string, string])[]>>)[kind]?.map(([field, label]) => {
+      {kind === 'site' && record.id === 'home.youtube_id' ? <div className="fields"><YouTubeField label="홈 영상 YouTube 주소" value={String((draft as Editable<'site'>).value ?? '') || null} disabled={disabled || demo || busy} onChange={id => setDraft({ ...draft, value: id ?? '' })} /></div>
+        : <div className="fields">{(fields as Partial<Record<ContentKind, readonly (readonly [string, string])[]>>)[kind]?.map(([field, label]) => {
         const fieldLabel = kind === 'site' && record.id === 'donate.cta_href' ? '후원 섹션 이동 버튼 링크' : kind === 'site' && record.id === 'donate.cta_label' ? '후원 섹션 이동 버튼 문구' : label
         const value = String(draft[field as keyof Editable<K>] ?? '')
         const large = ['descriptionMd', 'bodyMd', 'value'].includes(field) && !(kind === 'site' && (record.id === 'donate.cta_href' || record.id === 'donate.cta_label'))
@@ -126,9 +128,10 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
           {large ? <textarea disabled={disabled || demo || busy} rows={5} value={value} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />
             : <input disabled={disabled || demo || busy} type={field === 'displayDate' ? 'date' : 'text'} placeholder={kind === 'site' && record.id === 'donate.cta_href' ? '/posts' : undefined} value={value} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />}
         </label>
-      })}</div>
+      })}</div>}
       {kind === 'rockets' && <><VehicleSpecsEditor specs={(draft as Editable<'rockets'>).specs ?? []} disabled={disabled || demo || busy} onChange={specs => setDraft(previous => ({ ...previous, specs }))} />{!validVehicleSpecs((draft as Editable<'rockets'>).specs) && <p className="notice">추가한 제원의 항목명과 값을 입력해야 자동 저장됩니다.</p>}</>}
       {kind === 'rockets' && <div className="fields"><label>대표 이미지<input readOnly value={String((draft as Editable<'rockets'>).coverMediaId ?? '')} /><input aria-label="대표 이미지 업로드" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || demo || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadCover(file); event.target.value = '' }} /></label><ImagePreview key={(draft as Editable<'rockets'>).coverMediaId ?? 'none'} mediaId={(draft as Editable<'rockets'>).coverMediaId} alt="대표 이미지 미리보기" /><button type="button" disabled={disabled || demo || busy || !(draft as Editable<'rockets'>).coverMediaId} onClick={() => setDraft({ ...draft, coverMediaId: null })}>대표 이미지 연결 해제</button></div>}
+      {kind === 'rockets' && <div className="fields"><YouTubeField label="기체 영상 YouTube 주소" value={(draft as Editable<'rockets'>).youtubeId} disabled={disabled || demo || busy} onChange={youtubeId => setDraft(previous => ({ ...previous, youtubeId }))} /></div>}
       {kind === 'rockets' && <label className="check"><input type="checkbox" disabled={disabled || demo || busy} checked={(draft as Editable<'rockets'>).published ?? true} onChange={event => setDraft({ ...draft, published: event.target.checked })} />공개</label>}
       <p className="hint" role="status">{{ idle: '자동 저장 대기', pending: '저장 대기 중…', saving: '저장 중…', saved: '자동 저장됨', error: '자동 저장 실패' }[autosave.status]}</p>
       {autosave.error && <p className="notice error" role="alert">{autosave.error}</p>}

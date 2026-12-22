@@ -9,6 +9,9 @@ import { compatibilityMediaIndex } from '../../../infra/release/compat-media-ind
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const SEGMENT = /^(?!__empty-)[a-zA-Z0-9_-]+$/
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
+/** Video fields carry only a YouTube ID; the page builds the youtube-nocookie URL itself. */
+const validYoutubeId = (value) => value === undefined || value === null || (typeof value === 'string' && YOUTUBE_ID.test(value))
 const safeCtaHref = (value) => value === '#support' || value === '#contact' ||
   /^\/(?:vehicles|missions|posts|member)(?:\/[a-zA-Z0-9_-]+){0,3}\/?$/.test(value)
 
@@ -99,6 +102,8 @@ export function validateSnapshot(data, publicRoot = resolve(process.cwd(), 'publ
   }
   if (data.site['donate.cta_href'] !== undefined && data.site['donate.cta_href'] !== '' &&
       !safeCtaHref(data.site['donate.cta_href'])) throw new Error('Invalid donation CTA link')
+  if (data.site['home.youtube_id'] !== undefined && data.site['home.youtube_id'] !== '' &&
+      !YOUTUBE_ID.test(data.site['home.youtube_id'])) throw new Error('Invalid home video')
 
   if (data.departments !== undefined && (!Array.isArray(data.departments) ||
     data.departments.some(department => !department || !UUID.test(department.id) ||
@@ -124,6 +129,7 @@ export function validateSnapshot(data, publicRoot = resolve(process.cwd(), 'publ
     if (vehicle.published !== true || !SEGMENT.test(vehicle.slug) || !vehicle.name || !Array.isArray(vehicle.engines)) {
       throw new Error('Invalid published vehicle')
     }
+    if (!validYoutubeId(vehicle.youtubeId)) throw new Error(`Vehicle ${vehicle.slug} has an invalid video`)
     if (Object.hasOwn(vehicle, 'specs') && (!Array.isArray(vehicle.specs) || vehicle.specs.length > 6 ||
       vehicle.specs.some((spec) => !spec || typeof spec !== 'object' || Array.isArray(spec) ||
         typeof spec.label !== 'string' || typeof spec.value !== 'string' || typeof spec.unit !== 'string'))) {
@@ -188,7 +194,7 @@ export function validateSnapshot(data, publicRoot = resolve(process.cwd(), 'publ
       !mission.title?.trim() || !mission.location?.trim() || !mission.summary?.trim() ||
       typeof mission.bodyMd !== 'string' || !mission.bodyMd.trim() ||
       (mission.vehicleName !== null && (typeof mission.vehicleName !== 'string' || !mission.vehicleName.trim())) ||
-      (mission.imageSrc !== null && !isPublicUrl(mission.imageSrc, publicRoot)) ||
+      (mission.imageSrc !== null && !isPublicUrl(mission.imageSrc, publicRoot)) || !validYoutubeId(mission.youtubeId) ||
       mission.bodyMd.includes('/api/media/') || hasUnsafeMarkdownMedia(mission.bodyMd, publicRoot)) {
       throw new Error(`Mission ${mission.id} is not safe for public export`)
     }
