@@ -21,6 +21,8 @@ export type DonateContent = {
   roundLabel: string | undefined
   ctaLabel: string | undefined
   ctaHref: string | undefined
+  /** 후원자 감사 명단(`donate.thanks`, 한 줄에 한 이름). 비면 명단 블록이 사라진다. */
+  thanks: readonly string[]
 }
 
 /**
@@ -40,7 +42,9 @@ function parts(c: DonateContent) {
   const hasMeter = c.goal > 0
   const hasCta = Boolean(c.ctaLabel && c.ctaHref)
   const hasNote = Boolean(c.quote || c.outro) || hasCta
-  return { hasText, hasFigures, hasRound, hasMeter, hasCta, hasNote }
+  // 명단만 있어도 섹션을 세운다 — 감사 인사는 모금 현황과 따로 유지되는 정보다.
+  const hasThanks = c.thanks.length > 0
+  return { hasText, hasFigures, hasRound, hasMeter, hasCta, hasNote, hasThanks }
 }
 
 /**
@@ -51,7 +55,7 @@ function parts(c: DonateContent) {
  */
 export function hasDonateContent(c: DonateContent): boolean {
   const p = parts(c)
-  return p.hasText || p.hasFigures || p.hasNote
+  return p.hasText || p.hasFigures || p.hasNote || p.hasThanks
 }
 
 /**
@@ -76,10 +80,10 @@ export default function Donate({
   index: number
   theme?: SectionTheme
 }) {
-  const { hasText, hasFigures, hasRound, hasMeter, hasNote } = parts(content)
-  if (!hasText && !hasFigures && !hasNote) return null
+  const { hasText, hasFigures, hasRound, hasMeter, hasNote, hasThanks } = parts(content)
+  if (!hasText && !hasFigures && !hasNote && !hasThanks) return null
 
-  const { intro, usageTitle, usageItems, quote, outro, ctaLabel, ctaHref } = content
+  const { intro, usageTitle, usageItems, quote, outro, ctaLabel, ctaHref, thanks } = content
   const { current, goal, roundLabel } = content
 
   // 목표가 0 이거나 값이 깨져 있어도 0~100 밖으로 나가지 않는다
@@ -139,7 +143,7 @@ export default function Donate({
           </div>
         ) : null}
 
-        <div className={styles.cols} data-single={hasText && hasNote ? undefined : true}>
+        {hasText || hasNote ? <div className={styles.cols} data-single={hasText && hasNote ? undefined : true}>
           {hasText ? (
             <div className={styles.text} data-reveal-item="" style={revealIndex(1)}>
               {intro ? <p className={styles.intro}>{intro}</p> : null}
@@ -180,7 +184,21 @@ export default function Donate({
               {outro ? <p className={styles.outro}>{outro}</p> : null}
             </div>
           ) : null}
-        </div>
+        </div> : null}
+
+        {hasThanks ? (
+          <div className={styles.thanks} data-reveal-item="" style={revealIndex(3)}>
+            <h3 className={styles.thanksTitle} lang="en">Thanks to</h3>
+            <ul className={styles.thanksList}>
+              {/* 같은 이름이 두 번 올 수 있다 — 이름만으로 key 를 만들지 않는다 */}
+              {thanks.map((name, i) => (
+                <li key={`${i}-${name}`} className={styles.thanksName} lang={textLang(name)}>
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </Section>
   )

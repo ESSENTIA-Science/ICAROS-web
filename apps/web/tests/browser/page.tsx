@@ -33,7 +33,7 @@ export function App() {
         <PostMarkdown content="" attachments={[{ kind: 'image', src: '/assets/portrait.svg', title: '세로 이미지', width: 512, height: 1024 }, { kind: 'image', src: '/assets/landscape.svg', title: '가로 이미지', width: 960, height: 540 }]} />
         <p id="after-gallery">이미지 아래 본문</p>
       </div>
-      {support ? <Donate id="donate" label="Support" index={1} intro="후원 안내" usageTitle={undefined} usageItems={[]} quote={undefined} outro={undefined} current={0} goal={0} roundLabel={undefined} ctaLabel={undefined} ctaHref={undefined} /> : null}
+      {support ? <Donate id="donate" label="Support" index={1} intro="후원 안내" usageTitle={undefined} usageItems={[]} quote={undefined} outro={undefined} current={0} goal={0} roundLabel={undefined} ctaLabel={undefined} ctaHref={undefined} thanks={[]} /> : null}
     </main>
     <footer className={footer.footer} data-theme="dark"><p id="footer-copy" className={footer.copy}>Fixture copyright</p><a id="after-nav" href="#after-gallery">본문 링크</a></footer>
   </>

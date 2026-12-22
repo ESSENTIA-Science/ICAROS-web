@@ -43,13 +43,15 @@ vi.mock('./MarkdownField', () => ({ default: () => null }))
 vi.mock('./ImagePreview', () => ({ default: () => null }))
 vi.mock('./Editor', () => ({ default: () => null }))
 vi.mock('./PostAttachments', () => ({ default: () => null, koreaToday: () => '2026-10-03' }))
-vi.mock('../lib/api/client', () => ({ api: { list: vi.fn(), save: vi.fn(), createPost: vi.fn(), createVehicle: vi.fn() } }))
+vi.mock('../lib/api/client', () => ({ api: { list: vi.fn(), save: vi.fn(), createPost: vi.fn(), createVehicle: vi.fn(), reorderRockets: vi.fn(), createSiteSetting: vi.fn() } }))
 vi.mock('../lib/api/resources', () => ({ resourcesApi: { list: vi.fn(), vehicleMedia: vi.fn(), saveVehicleMedia: vi.fn(), upload: vi.fn() } }))
 import { api } from '../lib/api/client'
 import { resourcesApi } from '../lib/api/resources'
 import PostCreate from './PostCreate'
 import VehicleCreate from './VehicleCreate'
 import VehicleMediaEditor from './VehicleMediaEditor'
+import DonationThanksEditor from './DonationThanksEditor'
+import Editor from './Editor'
 import { onSessionExpired } from '../lib/sessionRecovery'
 import type { SiteContent } from '../lib/api/types'
 
@@ -193,6 +195,36 @@ it('saves gallery then model in one slot and preserves media edits made during t
   expect(elements(tree).filter(node => node.props.alt?.toString().startsWith('기체 갤러리'))).toHaveLength(0)
 })
 
+it('saves vehicle order after flushing edits, by arrow and by number, and reloads the editor with new versions', async () => {
+  const second: Rocket = { ...vehicle, id: 'nuri', name: 'NURI' }
+  vi.mocked(api.list).mockResolvedValue([vehicle, second])
+  vi.mocked(resourcesApi.vehicleMedia).mockImplementation(async (id, kind) => ({ id, version: 'v1', ...(kind === 'gallery' ? { mediaIds: [] } : { modelMediaId: null, posterMediaId: null }) }))
+  render(VehicleMediaEditor)
+  await settle(); render(VehicleMediaEditor)
+  await settle(); let tree = render(VehicleMediaEditor)
+  const order: string[] = []
+  harness.flush.mockImplementation(async () => { order.push('flush') })
+  harness.globalFlush.mockImplementation(async () => { order.push('global') })
+  vi.mocked(api.reorderRockets).mockImplementation(async ordered => { order.push('reorder'); return ordered.map(item => ({ ...(item.id === 'raon' ? vehicle : second), version: 'v2' })) })
+  expect(button(tree, '위로').props.disabled).toBe(true)
+  click(button(tree, '아래로'))
+  await settle(); tree = render(VehicleMediaEditor)
+  expect(order).toEqual(['flush', 'global', 'reorder'])
+  expect(api.reorderRockets).toHaveBeenLastCalledWith([{ id: 'nuri', version: 'v1' }, { id: 'raon', version: 'v1' }])
+  expect(elements(tree).filter(node => node.props.className === 'listItem').map(node => node.key)).toEqual(['nuri', 'raon'])
+  await settle(); tree = render(VehicleMediaEditor)
+  expect(elements(tree).find(node => node.props['aria-label'] === '선택한 기체의 순서')?.props.value).toBe('2')
+  change(elements(tree).find(node => node.props['aria-label'] === '선택한 기체의 순서')!, '1')
+  tree = render(VehicleMediaEditor)
+  click(button(tree, '이 순서로 이동'))
+  await settle(); tree = render(VehicleMediaEditor)
+  expect(api.reorderRockets).toHaveBeenLastCalledWith([{ id: 'raon', version: 'v2' }, { id: 'nuri', version: 'v2' }])
+  vi.mocked(api.reorderRockets).mockRejectedValueOnce(new Error('다른 변경 사항과 충돌했습니다.'))
+  click(button(tree, '아래로'))
+  await settle(); tree = render(VehicleMediaEditor)
+  expect(elements(tree).some(node => node.props.role === 'alert' && node.props.children === '다른 변경 사항과 충돌했습니다.')).toBe(true)
+})
+
 it('keeps media save failures visible to the hook and does not start the model slot after gallery failure', async () => {
   vi.mocked(api.list).mockResolvedValue([vehicle])
   vi.mocked(resourcesApi.vehicleMedia).mockImplementation(async (_id, kind) => ({ id: 'raon', version: 'v1', ...(kind === 'gallery' ? { mediaIds: ['one'] } : { modelMediaId: 'model', posterMediaId: null }) }))
@@ -301,4 +333,27 @@ it('enters the conflict flow when the restored draft is based on an older versio
   const tree = render(view)
   expect(elements(tree).some(node => node.type === 'button' && node.props.children === '내 수정본 유지하며 최신본 확인')).toBe(true)
   expect(harness.autosave?.enabled).toBe(false)
+})
+
+it('creates the empty thanks list setting on request and then edits it with the shared site editor', async () => {
+  const thanks = { ...base, id: 'donate.thanks', value: '' }
+  vi.mocked(api.list).mockResolvedValue([{ ...base, id: 'nav.about', value: '소개' }])
+  vi.mocked(api.createSiteSetting).mockResolvedValue(thanks)
+  render(DonationThanksEditor)
+  await settle(); let tree = render(DonationThanksEditor)
+  expect(api.list).toHaveBeenCalledWith('site')
+  expect(elements(tree).some(node => node.type === Editor)).toBe(false)
+  click(button(tree, '감사 명단 만들기'))
+  await settle(); tree = render(DonationThanksEditor)
+  expect(api.createSiteSetting).toHaveBeenCalledExactlyOnceWith('donate.thanks', '')
+  expect(elements(tree).find(node => node.type === Editor)?.props).toMatchObject({ kind: 'site', record: thanks })
+})
+
+it('opens an existing thanks list without creating it again', async () => {
+  const thanks = { ...base, id: 'donate.thanks', value: '김후원\n(주)예시' }
+  vi.mocked(api.list).mockResolvedValue([thanks])
+  render(DonationThanksEditor)
+  await settle(); const tree = render(DonationThanksEditor)
+  expect(elements(tree).find(node => node.type === Editor)?.props).toMatchObject({ kind: 'site', record: thanks })
+  expect(api.createSiteSetting).not.toHaveBeenCalled()
 })

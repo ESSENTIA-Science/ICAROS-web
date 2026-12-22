@@ -49,10 +49,23 @@ it('renders a video poster before hydration without requesting motion', () => {
 
 it('provides the legacy support landing target only for nonempty Donate', () => {
   const empty: DonateContent = { intro: undefined, usageTitle: undefined, usageItems: [], quote: undefined, outro: undefined,
-    current: 0, goal: 0, roundLabel: undefined, ctaLabel: undefined, ctaHref: undefined }
+    current: 0, goal: 0, roundLabel: undefined, ctaLabel: undefined, ctaHref: undefined, thanks: [] }
   const shell = { id: 'donate', label: 'Support', index: 1 }
   expect(renderToStaticMarkup(<Donate {...shell} {...empty} />)).toBe('')
   expect(renderToStaticMarkup(<Donate {...shell} {...empty} intro="후원 안내" />)).toContain('id="support"')
+})
+
+it('shows the Thanks to list in Donate, alone or with other content, and hides it when empty', () => {
+  const empty: DonateContent = { intro: undefined, usageTitle: undefined, usageItems: [], quote: undefined, outro: undefined,
+    current: 0, goal: 0, roundLabel: undefined, ctaLabel: undefined, ctaHref: undefined, thanks: [] }
+  const shell = { id: 'donate', label: 'Support', index: 1 }
+  const alone = renderToStaticMarkup(<Donate {...shell} {...empty} thanks={['김후원', '(주)예시', '김후원']} />)
+  expect(alone).toContain('id="support"')
+  expect(alone).toContain('>Thanks to</h3>')
+  expect(alone.match(/<li[^>]*>김후원<\/li>/g)).toHaveLength(2)
+  expect(alone).toContain('(주)예시')
+  expect(renderToStaticMarkup(<Donate {...shell} {...empty} intro="후원 안내" />)).not.toContain('Thanks to')
+  expect(renderToStaticMarkup(<Donate {...shell} {...empty} thanks={['<script>x</script>']} />)).not.toContain('<script>x')
 })
 
 it('keeps mobile navigation available before hydration', () => {

@@ -172,6 +172,7 @@ function buildSection(row: SectionRow, c: SiteContent, ctx: BuildContext): Secti
         roundLabel: c['donation.round_label'],
         ctaLabel: c['donate.cta_label'],
         ctaHref: c['donate.cta_href'] === undefined ? ctx.donateCtaHref : isInternalCtaHref(c['donate.cta_href']) ? c['donate.cta_href'] : undefined,
+        thanks: toList(c['donate.thanks']),
       }
       if (!hasDonateContent(content)) return null
       return function renderDonate(index) {
