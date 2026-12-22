@@ -96,6 +96,17 @@ export const api = {
     assertContent('rockets', value)
     return value
   },
+  /** Saves the whole vehicle list at once; the server rejects it if any version is stale. */
+  reorderRockets: async (ordered: { id: string; version: string }[]): Promise<Rocket[]> => {
+    if (import.meta.env.VITE_ICAROS_DEMO === '1') throw new ApiError('데모에서는 변경할 수 없습니다.', 503)
+    const value = await request<unknown>('/content/rockets/order', { method: 'PUT', body: JSON.stringify({ ordered }) })
+    if (!Array.isArray(value)) throw new ApiError('순서 저장 응답 형식이 올바르지 않습니다.', 200)
+    value.forEach(item => assertContent('rockets', item))
+    const saved = value as Rocket[]
+    if (saved.length !== ordered.length || saved.some((item, index) => item.id !== ordered[index]?.id))
+      throw new ApiError('기체 순서 저장을 확인하지 못했습니다. 새로고침해 상태를 확인하세요.', 200)
+    return saved
+  },
   session: async () => {
     const value = await request<unknown>('/session')
     if (!value || typeof value !== 'object' || !('userId' in value) || typeof value.userId !== 'string' || !('email' in value) || typeof value.email !== 'string') throw new ApiError('세션 응답 형식이 올바르지 않습니다.', 200)

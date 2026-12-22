@@ -118,12 +118,12 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
         setDraft(previous => ({ ...previous, series: vehicleSeries.find(series => series.typeId === next)?.id ?? '' }))
       }} onSeriesChange={next => setDraft(previous => ({ ...previous, series: next }))} />}
       <div className="fields">{(fields as Partial<Record<ContentKind, readonly (readonly [string, string])[]>>)[kind]?.map(([field, label]) => {
-        const fieldLabel = kind === 'site' && record.id === 'donate.cta_href' ? '후원 섹션 이동 버튼 링크' : kind === 'site' && record.id === 'donate.cta_label' ? '후원 섹션 이동 버튼 문구' : label
+        const fieldLabel = kind === 'site' && record.id === 'donate.thanks' ? '후원자 이름 (한 줄에 한 명)' : kind === 'site' && record.id === 'donate.cta_href' ? '후원 섹션 이동 버튼 링크' : kind === 'site' && record.id === 'donate.cta_label' ? '후원 섹션 이동 버튼 문구' : label
         const value = String(draft[field as keyof Editable<K>] ?? '')
         const large = ['descriptionMd', 'bodyMd', 'value'].includes(field) && !(kind === 'site' && (record.id === 'donate.cta_href' || record.id === 'donate.cta_label'))
         if (large && field !== 'value') return <MarkdownField key={field} label={fieldLabel} rows={field === 'bodyMd' ? 12 : 5} value={value} disabled={disabled || demo || busy} onChange={next => setDraft({ ...draft, [field]: next })} />
         return <label key={field}>{fieldLabel}
-          {large ? <textarea disabled={disabled || demo || busy} rows={5} value={value} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />
+          {large ? <textarea disabled={disabled || demo || busy} rows={kind === 'site' && record.id === 'donate.thanks' ? 12 : 5} placeholder={kind === 'site' && record.id === 'donate.thanks' ? '홍길동\n(주)예시' : undefined} value={value} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />
             : <input disabled={disabled || demo || busy} type={field === 'displayDate' ? 'date' : 'text'} placeholder={kind === 'site' && record.id === 'donate.cta_href' ? '/posts' : undefined} value={value} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />}
         </label>
       })}</div>
@@ -134,6 +134,6 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
       {autosave.error && <p className="notice error" role="alert">{autosave.error}</p>}
 
     </section>
-    <aside className="card preview" aria-label="초안 미리보기"><div className="cardHead"><h3>Draft preview</h3><span className="badge" data-state={status}>{publicationLabel(status)}</span></div><p className="hint">편집 중인 입력값입니다. 공개 페이지를 대체하지 않습니다.</p><Preview kind={kind} draft={draft} /></aside>
+    <aside className="card preview" aria-label="초안 미리보기"><div className="cardHead"><h3>Draft preview</h3><span className="badge" data-state={status}>{publicationLabel(status)}</span></div><p className="hint">편집 중인 입력값입니다. 공개 페이지를 대체하지 않습니다.</p><Preview kind={kind} draft={draft} settingId={kind === 'site' ? record.id : undefined} /></aside>
   </div>
 }

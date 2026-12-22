@@ -242,3 +242,31 @@
   .panel { padding: var(--sp-5); }
   .intro { font-size: var(--fs-body); }
 }
+
+/* ---- Thanks to: 후원자 명단 ----
+   큰 숫자·안내와 겨루지 않게 작은 본문 크기로 흘려 쓴다. 제원표와 같은 알파 괘선 하나로 위를 나눈다. */
+.thanks {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--rule);
+}
+
+.thanksTitle {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-mono);
+  letter-spacing: var(--tr-mono);
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.thanksList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+}
+
+.thanksName {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body-s);
+}

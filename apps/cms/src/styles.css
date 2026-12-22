@@ -64,6 +64,9 @@ main { padding-top: var(--sp-6); padding-bottom: var(--sp-7); }
 .listItem:last-child { border-bottom: 0; }
 .listItem[aria-current] { border-left: 3px solid var(--sig); background: var(--bg-sunken); }
 .listItem small { font-size: 1.2rem; color: var(--fg-muted); }
+/* 기체 목록 아래의 순서 조정. 목록이 카드 아래 여백을 당겨 쓰므로 그만큼 띄운다. */
+.orderControls { display: grid; gap: var(--sp-3); margin-top: calc(var(--sp-5) * 2); padding-top: var(--sp-4); border-top: 1px solid var(--rule); }
+.orderControls h3 { font-size: 1.4rem; }
 .editorGrid { display: grid; grid-template-columns: minmax(27rem, 1fr) minmax(27rem, 1fr); gap: var(--sp-4); align-items: start; }
 .hint, .empty { font-size: 1.3rem; color: var(--fg-muted); }
 .fields { display: grid; gap: var(--sp-4); margin-block: var(--sp-5); }
@@ -141,3 +144,4 @@ textarea { resize: vertical; }
 .mediaList span { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; font-size: 1.2rem; }
 .previewBody a { color: inherit; }
 .missionBodyPreview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.thanksPreview { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding: 0; list-style: none; }

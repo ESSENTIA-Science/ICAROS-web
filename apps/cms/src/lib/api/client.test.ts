@@ -25,6 +25,21 @@ function storage(): Storage {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('admin API client', () => {
+  it('saves the full vehicle order and checks the returned order', async () => {
+    const second: Rocket = { ...rocket, id: 'icx-2', name: 'ICX-2' }
+    const saved = [{ ...second, version: 'v3', sortOrder: 0 }, { ...rocket, version: 'v3', sortOrder: 1 }]
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true, data: saved }), { status: 200 }))
+    vi.stubGlobal('fetch', fetcher)
+    const ordered = [{ id: 'icx-2', version: 'v2' }, { id: 'icx-1a', version: 'v1' }]
+    await expect(api.reorderRockets(ordered)).resolves.toEqual(saved)
+    expect(fetcher.mock.calls[0]?.[0]).toBe('/api/admin/content/rockets/order')
+    expect(fetcher.mock.calls[0]?.[1].method).toBe('PUT')
+    expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ ordered })
+    fetcher.mockResolvedValue(new Response(JSON.stringify({ ok: true, data: [...saved].reverse() }), { status: 200 }))
+    await expect(api.reorderRockets(ordered)).rejects.toThrow('기체 순서 저장을 확인하지 못했습니다.')
+    fetcher.mockResolvedValue(new Response(JSON.stringify({ ok: false, message: 'CONFLICT' }), { status: 409 }))
+    await expect(api.reorderRockets(ordered)).rejects.toMatchObject({ status: 409 })
+  })
   it('creates the missing donation CTA link setting', async () => {
     const setting = { id: 'donate.cta_href', value: '#contact', version: 'v1', publishState: 'draft_saved', updatedAt: '2026-09-30T01:00:00Z' }
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true, data: setting }), { status: 201 }))

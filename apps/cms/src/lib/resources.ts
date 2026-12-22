@@ -1,4 +1,4 @@
-export type ResourceKind = 'departments' | 'members' | 'vehicles' | 'vehicle-types' | 'vehicle-series' | 'panels' | 'donation-rounds' | 'post-attachments' | 'missions'
+export type ResourceKind = 'departments' | 'members' | 'vehicles' | 'vehicle-types' | 'vehicle-series' | 'panels' | 'donation-rounds' | 'donation-thanks' | 'post-attachments' | 'missions'
 export type ResourceRecord = {
   id: string
   version: string
@@ -48,6 +48,7 @@ export const resourceTabs: { id: ResourceKind; label: string; description: strin
   { id: 'vehicle-series', label: '시리즈', description: '기체 시리즈를 관리합니다.' },
   { id: 'panels', label: '홈 패널', description: '홈 사진·영상 패널과 공개 순서를 관리합니다.' },
   { id: 'donation-rounds', label: '후원 현황', description: '현재 후원 차수·목표·모금액을 편집합니다.' },
+  { id: 'donation-thanks', label: 'Thanks to 명단', description: '후원 섹션에 감사 인사와 함께 보일 후원자 이름을 한 줄에 하나씩 적습니다.' },
   { id: 'missions', label: '미션', description: '발사 기록과 결과를 편집합니다.' },
 ]
 export const fields: Partial<Record<ResourceKind, (keyof ResourceRecord)[]>> = {
