@@ -5,3 +5,5 @@
 .home > section {
   scroll-snap-align: start;
 }
+
+.video { padding-block: var(--section-pad-xl, 6rem); }

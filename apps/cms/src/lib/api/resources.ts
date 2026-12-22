@@ -91,7 +91,7 @@ const outbound: Record<string, Partial<Record<keyof ResourceRecord, string>>> = 
   'vehicle-types': { name: 'label', position: 'sortOrder' },
   'vehicle-series': { name: 'label', description: 'descriptionMd', typeId: 'typeId', position: 'sortOrder' },
   panels: { title: 'headline', description: 'body', mediaId: 'mediaId', posterMediaId: 'posterMediaId', position: 'sortOrder', ctaLabel: 'ctaLabel', ctaHref: 'ctaHref', published: 'published' },
-  missions: { title: 'title', launchDate: 'launchDate', vehicleId: 'vehicleId', location: 'location', outcome: 'outcome', summary: 'summary', bodyMd: 'bodyMd', coverMediaId: 'coverMediaId', published: 'published' },
+  missions: { title: 'title', launchDate: 'launchDate', vehicleId: 'vehicleId', location: 'location', outcome: 'outcome', summary: 'summary', bodyMd: 'bodyMd', coverMediaId: 'coverMediaId', youtubeId: 'youtubeId', published: 'published' },
   vehicles: { name: 'name', typeId: 'typeId', seriesId: 'seriesId', description: 'description', galleryMediaIds: 'galleryMediaIds', modelMediaId: 'modelMediaId', position: 'position', published: 'published' },
   'donation-rounds': { roundLabel: 'roundLabel', goal: 'goal', amount: 'amount' },
 }

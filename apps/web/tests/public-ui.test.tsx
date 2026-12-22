@@ -174,3 +174,44 @@ it('unwraps disallowed mission elements instead of dropping their text', () => {
   expect(html).toContain('small')
   expect(html).not.toContain('<h1>')
 })
+
+it('previews only PDFs the publication exported, without a sandbox, and leaves other PDF links as links', async () => {
+  const published = new Set(['https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b11/abc.pdf'])
+  const html = renderToStaticMarkup(<PostMarkdown publishedPdfs={published} content={[
+    '[보고서](https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b11/abc.pdf "icaros:pdf")',
+    '[예전 링크](https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b11/abc.pdf)',
+    '[외부](https://other.example/file.pdf "icaros:pdf")',
+    '[일반 링크](https://other.example/page)',
+  ].join('\n\n')} />)
+  expect(html.match(/<iframe/g)).toHaveLength(2)
+  expect(html).not.toContain('sandbox')
+  expect(html).not.toMatch(/<iframe[^>]*other\.example/)
+  expect(html).toContain('<a href="https://other.example/file.pdf">외부</a>')
+  expect(html).toContain('<a href="https://other.example/page">일반 링크</a>')
+  // Without the published list (posts), PDF previews keep the sandboxed frame as before.
+  expect(renderToStaticMarkup(<PostMarkdown content={'[보고서](https://media.example/a.pdf "icaros:pdf")'} />)).toContain('sandbox=""')
+})
+
+it('embeds YouTube only from a bare video ID through youtube-nocookie', async () => {
+  const { default: YouTubeEmbed } = await import('../src/components/media/YouTubeEmbed')
+  const html = renderToStaticMarkup(<YouTubeEmbed id="dQw4w9WgXcQ" title="시험 발사" />)
+  expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0"')
+  expect(html).toContain('referrerPolicy="strict-origin-when-cross-origin"')
+  for (const id of [null, undefined, '', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXc"', 'javascript:alert(1)']) {
+    expect(renderToStaticMarkup(<YouTubeEmbed id={id} title="x" />)).toBe('')
+  }
+})
+
+it('post attachments preview exported PDFs and keep videos and external PDFs as before', () => {
+  const pdf = 'https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b11/abc.pdf'
+  const html = renderToStaticMarkup(<PostMarkdown content="본문" publishedPdfs={new Set([pdf])} attachments={[
+    { kind: 'pdf', src: pdf, title: '발표 자료' },
+    { kind: 'pdf', src: 'https://other.example/x.pdf', title: '외부 자료' },
+    { kind: 'video', src: 'https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b12/v.mp4', title: '영상' },
+  ]} />)
+  expect(html).toMatch(new RegExp(`<iframe[^>]*src="${pdf}"`))
+  expect(html.match(/<iframe/g)).toHaveLength(1)
+  expect(html).not.toContain('sandbox')
+  expect(html).toContain('<a href="https://other.example/x.pdf">외부 자료</a>')
+  expect(html).toContain('<video')
+})

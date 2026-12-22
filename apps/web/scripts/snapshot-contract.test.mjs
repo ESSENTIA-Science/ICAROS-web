@@ -679,3 +679,19 @@ test('local department projection exports visible assigned leaders and clears no
   for (const members of [[], [{ id: leader, department_ids: [departmentB] }]]) assert.equal(localDepartmentSnapshot(row, members).leadMemberId, null)
   assert.equal(localDepartmentSnapshot({ ...row, lead_member_id: null }, visible).leadMemberId, null)
 })
+
+test('video fields carry only a YouTube ID', () => {
+  const valid = clone()
+  valid.site['home.youtube_id'] = 'dQw4w9WgXcQ'
+  valid.vehicles[0].youtubeId = 'dQw4w9WgXcQ'
+  assert.doesNotThrow(() => validateSnapshot(valid, publicRoot))
+  valid.site['home.youtube_id'] = ''
+  valid.vehicles[0].youtubeId = null
+  assert.doesNotThrow(() => validateSnapshot(valid, publicRoot))
+  for (const bad of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXc', '<iframe>', 42]) {
+    const home = clone(); home.site['home.youtube_id'] = bad
+    if (typeof bad === 'string') assert.throws(() => validateSnapshot(home, publicRoot), /home video/)
+    const vehicle = clone(); vehicle.vehicles[0].youtubeId = bad
+    assert.throws(() => validateSnapshot(vehicle, publicRoot), /invalid video/)
+  }
+})

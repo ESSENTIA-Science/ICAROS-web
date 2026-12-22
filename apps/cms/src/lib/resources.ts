@@ -31,6 +31,7 @@ export type ResourceRecord = {
   ctaLabel?: string | null
   ctaHref?: string | null
   coverMediaId?: string | null
+  youtubeId?: string | null
   published?: boolean
 }
 export const resourceLabels: Partial<Record<keyof ResourceRecord, string>> = {

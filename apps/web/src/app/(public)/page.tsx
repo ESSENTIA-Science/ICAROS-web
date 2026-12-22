@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getSnapshot } from '@/lib/content/snapshot'
 import { getSeo, toList, toNumber, type SiteContent } from '@/lib/content'
 import Panel from '@/components/panel/Panel'
+import YouTubeEmbed from '@/components/media/YouTubeEmbed'
 import styles from './page.module.css'
 import Hero from '@/components/landing/Hero'
 import Statement, { hasStatementContent } from '@/components/landing/Statement'
@@ -11,6 +12,7 @@ import Donate, { hasDonateContent, type DonateContent } from '@/components/landi
 import Contact, { hasContactContent } from '@/components/landing/Contact'
 import type { SectionTheme } from '@/components/landing/Section'
 import { isInternalCtaHref } from '@/lib/cta'
+import { youtubeId } from '@/lib/media/youtube'
 
 export const revalidate = 3600
 
@@ -257,6 +259,11 @@ export default async function HomePage() {
       {panels.map((panel, i) => (
         <Panel key={panel.id} panel={panel} first={i === 0} supportAvailable={rendered.some(section => section.id === 'donate')} />
       ))}
+
+      {/* 운영진이 CMS 에 넣은 대표 영상. 패널(사진) 다음, 후원·연락 앞에 둔다. */}
+      {youtubeId(c['home.youtube_id']) ? <section className={styles.video} data-section-theme="ink" aria-label="ICAROS 영상">
+        <div className="container"><YouTubeEmbed id={c['home.youtube_id']} title="ICAROS" /></div>
+      </section> : null}
 
       {/* index 는 배열 위치가 아니라 살아남은 순서다 — 화면에 나가지는 않지만 구멍은 만들지 않는다 */}
       {rendered.map((r, i) => r.render(i + 1, nextAfterHero))}

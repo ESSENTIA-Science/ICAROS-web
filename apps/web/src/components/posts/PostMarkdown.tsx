@@ -59,6 +59,30 @@ function MarkdownLink({ href, title, children, ...props }: ComponentProps<'a'> &
   return kind && src ? <BodyMedia src={src} kind={kind} label={linkLabel(children)} posterSrc={props['data-body-media-poster']}>{children}</BodyMedia> : <a href={href} title={title}>{children}</a>
 }
 
-export default function PostMarkdown({ content, allowedElements, attachments }: { content: string; allowedElements?: string[]; attachments?: readonly BodyAttachment[] }) {
-  return <ReactMarkdown remarkPlugins={[remarkGfm, remarkDirective, remarkRestoreTextDirectives, [remarkPostAttachments, attachments], remarkGallery]} skipHtml allowedElements={allowedElements} unwrapDisallowed={allowedElements !== undefined}components={{ p: Paragraph, div: GalleryBlock, img: MarkdownImage, a: MarkdownLink }}>{content}</ReactMarkdown>
+/** A published PDF upload: the snapshot stores media as `published/<id>/<sha256>.pdf` on the public media origin. */
+export function isPublishedPdf(src: string): boolean {
+  try { return new URL(src, 'https://icaros.kr').pathname.toLowerCase().endsWith('.pdf') } catch { return false }
+}
+
+/**
+ * 본문과 첨부의 PDF 링크를 그 자리에서 미리 보여 준다. 임무 본문은 예전에 PDF 를 제목 없는 링크로 넣었고, 지금은 icaros:pdf 표식을 단다.
+ * 미리보기 창은 이번 게시가 내보낸 PDF(스냅샷 media 목록에 있는 주소)에만 연다. 그 밖의 주소는 링크로만 둔다.
+ */
+function pdfPreviewLink(published: ReadonlySet<string>) {
+  return function PdfPreviewLink(props: ComponentProps<'a'> & { 'data-body-media-poster'?: string }) {
+    const kind = bodyMediaKind(props.title)
+    const src = kind === null || kind === 'pdf' ? publicBodyMediaUrl(props.href) : null
+    if (!src || !isPublishedPdf(src) || !published.has(src)) {
+      return kind === 'pdf' ? <a href={props.href}>{props.children}</a> : <MarkdownLink {...props} />
+    }
+    return <BodyMedia src={src} kind="pdf" label={linkLabel(props.children)} verifiedPdf>{props.children}</BodyMedia>
+  }
+}
+
+export default function PostMarkdown({ content, allowedElements, attachments, publishedPdfs }: {
+  content: string; allowedElements?: string[]; attachments?: readonly BodyAttachment[]
+  /** Published media URLs; PDF links to them render as an in-page viewer. */
+  publishedPdfs?: ReadonlySet<string>
+}) {
+  return <ReactMarkdown remarkPlugins={[remarkGfm, remarkDirective, remarkRestoreTextDirectives, [remarkPostAttachments, attachments], remarkGallery]} skipHtml allowedElements={allowedElements} unwrapDisallowed={allowedElements !== undefined}components={{ p: Paragraph, div: GalleryBlock, img: MarkdownImage, a: publishedPdfs ? pdfPreviewLink(publishedPdfs) : MarkdownLink }}>{content}</ReactMarkdown>
 }

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PostMarkdown from '@/components/posts/PostMarkdown'
+import { publishedPdfUrls } from '@/lib/media/published-pdfs'
+import YouTubeEmbed from '@/components/media/YouTubeEmbed'
 import { getSnapshot } from '@/lib/content/snapshot'
 import { pageMetadata } from '@/lib/seo'
 import styles from './page.module.css'
@@ -24,7 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function MissionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const mission = getSnapshot().missions.find((item) => item.id === id)
+  const snapshot = getSnapshot()
+  const mission = snapshot.missions.find((item) => item.id === id)
   if (!mission) notFound()
   return <section data-section-theme="ink" data-palette="mono" className={styles.section}>
     <article className={`container ${styles.inner}`}>
@@ -36,7 +39,8 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
         <div><dt>기체</dt><dd>{mission.vehicleName ?? '미정'}</dd></div>
         <div><dt>장소</dt><dd>{mission.location}</dd></div>
       </dl>
-      <div className={styles.prose}><PostMarkdown content={mission.bodyMd} allowedElements={allowedBodyElements} /></div>
+      <YouTubeEmbed id={mission.youtubeId} title={mission.title} className={styles.video} />
+      <div className={styles.prose}><PostMarkdown content={mission.bodyMd} allowedElements={allowedBodyElements} publishedPdfs={publishedPdfUrls(snapshot)} /></div>
       <Link href="/missions" className={styles.back}>임무 목록으로</Link>
     </article>
   </section>

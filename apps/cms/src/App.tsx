@@ -28,7 +28,7 @@ const groups = [
   { label: '설정', ids: ['site'] },
 ] as const
 const settingLabels: Record<string, string> = {
-  'donation.goal': '후원 목표 금액', 'donation.current': '현재 후원 금액',
+  'donation.goal': '후원 목표 금액', 'donation.current': '현재 후원 금액', 'home.youtube_id': '홈 영상 (YouTube)',
   'donation.round_label': '후원 차수', 'nav.about': '소개 메뉴 이름', 'nav.rocket': '기체 메뉴 이름', 'nav.posts': '기록 메뉴 이름',
   'nav.member': '멤버 메뉴 이름',
   'donate.cta_label': '후원 섹션 이동 버튼 문구', 'donate.cta_href': '후원 섹션 이동 버튼 링크',
@@ -111,6 +111,14 @@ export default function App() {
     try { const result = await api.logout(); setSession(null); location.assign(result.logoutUrl) }
     catch (cause) { setError(cause instanceof Error ? cause.message : '로그아웃에 실패했습니다.') }
   }
+  async function addHomeVideo() {
+    try {
+      const created = await api.createSiteSetting('home.youtube_id', '')
+      setItems(previous => [...previous, created])
+      setSelected(created.id)
+      setError('')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '홈 영상 설정을 추가하지 못했습니다.') }
+  }
   async function addDonateCtaLink() {
     try {
       const created = await api.createSiteSetting('donate.cta_href', '#contact')
@@ -137,7 +145,7 @@ export default function App() {
   return <div className="shell"><a className="skip" href="#admin-main">본문으로 건너뛰기</a>
     <header className="topbar"><div className="topbarInner"><div className="brand"><strong>ICAROS</strong><span>ADMIN</span></div><div className="who"><PublicationControls onSessionExpired={() => setSession(null)} /><span>{session.displayName || session.email}</span><button onClick={logout}>로그아웃</button></div></div></header>
     <nav className="tabs" aria-label="관리 영역"><div className="tabList">{groups.map(group => <div className="tabGroup" key={group.label}><span className="tabGroupLabel">{group.label}</span><div>{group.ids.map(id => { const item = [...tabs, ...resourceTabs].find(candidate => candidate.id === id)!; return <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => void switchTab(id)}>{item.label}</button> })}</div></div>)}</div></nav>
-    <main id="admin-main">{import.meta.env.VITE_ICAROS_DEMO === '1' && <p className="notice" role="status">로컬 DB 읽기 전용 미리보기입니다. 저장과 게시 기능은 연결되지 않았습니다.</p>}<div className="panelHead"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{current.label}</h1><p>{current.description}</p></div>{tab === 'posts' && <button onClick={() => void flushCmsChanges().then(() => setCreatingPost(true)).catch(cause => setError(cause instanceof Error ? cause.message : '자동 저장에 실패했습니다.'))} disabled={import.meta.env.VITE_ICAROS_DEMO === '1' || loading || !!error}>새 게시글</button>}{tab === 'site' && !loading && !items.some(item => item.id === 'donate.cta_href') && <button type="button" onClick={() => void addDonateCtaLink()} disabled={import.meta.env.VITE_ICAROS_DEMO === '1' || !!error}>후원 버튼 링크 설정 추가</button>}{tabs.some(item => item.id === tab) && <button onClick={() => void flushCmsChanges().then(() => load(tab as ContentKind)).catch(cause => setError(cause instanceof Error ? cause.message : '자동 저장에 실패했습니다.'))} disabled={loading}>새로고침</button>}</div>
+    <main id="admin-main">{import.meta.env.VITE_ICAROS_DEMO === '1' && <p className="notice" role="status">로컬 DB 읽기 전용 미리보기입니다. 저장과 게시 기능은 연결되지 않았습니다.</p>}<div className="panelHead"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{current.label}</h1><p>{current.description}</p></div>{tab === 'posts' && <button onClick={() => void flushCmsChanges().then(() => setCreatingPost(true)).catch(cause => setError(cause instanceof Error ? cause.message : '자동 저장에 실패했습니다.'))} disabled={import.meta.env.VITE_ICAROS_DEMO === '1' || loading || !!error}>새 게시글</button>}{tab === 'site' && !loading && !items.some(item => item.id === 'donate.cta_href') && <button type="button" onClick={() => void addDonateCtaLink()} disabled={import.meta.env.VITE_ICAROS_DEMO === '1' || !!error}>후원 버튼 링크 설정 추가</button>}{tab === 'site' && !loading && !items.some(item => item.id === 'home.youtube_id') && <button type="button" onClick={() => void addHomeVideo()} disabled={import.meta.env.VITE_ICAROS_DEMO === '1' || !!error}>홈 영상 설정 추가</button>}{tabs.some(item => item.id === tab) && <button onClick={() => void flushCmsChanges().then(() => load(tab as ContentKind)).catch(cause => setError(cause instanceof Error ? cause.message : '자동 저장에 실패했습니다.'))} disabled={loading}>새로고침</button>}</div>
       {error && <p className="notice error" role="alert">{error}</p>}
       {tab === 'vehicles' ? <VehicleMediaEditor /> : tab === 'vehicle-types' ? <VehicleCategoriesEditor /> : tab === 'missions' ? <MissionsEditor /> : !tabs.some(item => item.id === tab) ? <ResourceEditor key={tab} kind={tab as ResourceKind} /> : loading ? <div className="card">불러오는 중…</div> : <div className="workspace"><aside className="card list" aria-label="콘텐츠 목록"><h2>목록 <span className="count">{items.length}</span></h2>{items.length === 0 ? <p className="empty">표시할 콘텐츠가 없습니다.</p> : <div className="listItems">{items.map(item => {
         const title = 'name' in item ? item.name : 'value' in item ? settingLabels[item.id] ?? item.id : item.title

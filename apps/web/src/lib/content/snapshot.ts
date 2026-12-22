@@ -32,6 +32,8 @@ export type PublishedMission = {
   summary: string
   bodyMd: string
   imageSrc: string | null
+  /** YouTube video ID set in the CMS; absent in snapshots published before it existed. */
+  youtubeId?: string | null
   published: true
 }
 

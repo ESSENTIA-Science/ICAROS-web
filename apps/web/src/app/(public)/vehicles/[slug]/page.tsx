@@ -6,6 +6,7 @@ import EngineTable from '@/components/rocket/EngineTable'
 import MediaImage from '@/components/rocket/MediaImage'
 import ModelStage from '@/components/rocket/ModelStage'
 import VehicleGallery from '@/components/rocket/VehicleGallery'
+import YouTubeEmbed from '@/components/media/YouTubeEmbed'
 import InView from '@/components/rocket/InView'
 import RevealNoScript from '@/components/rocket/RevealNoScript'
 import Prose from '@/components/rocket/Prose'
@@ -129,6 +130,10 @@ export default async function VehicleDetailPage({ params }: { params: Promise<Pa
               </InView>
             </div>
           </div>
+          {rocket.youtubeId ? <section className={styles.gallery} aria-label={`${rocket.name} 영상`}>
+            <h2 className={styles.blockTitle} lang="en">Video</h2>
+            <YouTubeEmbed id={rocket.youtubeId} title={rocket.name} />
+          </section> : null}
           {rocket.gallery?.length ? <section className={styles.gallery} aria-label={`${rocket.name} 사진`}>
             <h2 className={styles.blockTitle}>Gallery</h2>
             <VehicleGallery images={rocket.gallery} label={rocket.name} />

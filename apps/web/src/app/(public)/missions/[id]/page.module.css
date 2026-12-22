@@ -29,3 +29,4 @@
 @media (min-width: 1200px) {
   .prose :global(p > img) { max-width: clamp(50%, calc(100% - 100vw + 1200px), 100%); }
 }
+.video { max-width: 100%; }

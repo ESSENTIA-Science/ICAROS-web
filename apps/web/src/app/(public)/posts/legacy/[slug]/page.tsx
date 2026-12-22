@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PostMarkdown from '@/components/posts/PostMarkdown'
 import { getSnapshot } from '@/lib/content/snapshot'
+import { publishedPdfUrls } from '@/lib/media/published-pdfs'
 import { pageMetadata, excerptDescription } from '@/lib/seo'
 import { visiblePosts } from '@/lib/posts/visible.mjs'
 import styles from '../../[id]/page.module.css'
@@ -30,7 +31,7 @@ export default async function LegacyPostPage({ params }: { params: Promise<{ slu
       <Link href="/posts" className={styles.back}>목록으로</Link>
       <h1 className={styles.title}>{post.title}</h1>
       <p className={styles.meta}><time dateTime={post.displayDate} className="num">{post.displayDate}</time></p>
-      <div className={styles.prose}><PostMarkdown content={post.contentMd} attachments={post.attachments} /></div>
+      <div className={styles.prose}><PostMarkdown content={post.contentMd} attachments={post.attachments} publishedPdfs={publishedPdfUrls(getSnapshot())} /></div>
     </div>
   </section>
 }
