@@ -1,6 +1,7 @@
 import type { ContentKind, ContentMap, Editable, Post, PostAttachment, PublishJob, Rocket } from './types'
 import type { PublishKind } from './publish'
 import { validVehicleSpecs } from '../vehicleSpecs'
+import { validVehicleEngines } from '../vehicleEngines'
 import { bindCmsDraftsToUser, clearCmsDraftsOnLogout } from '../localDrafts'
 
 export class ApiError extends Error {
@@ -62,6 +63,7 @@ function assertRecord(value: unknown): asserts value is { id: string; version: s
 function assertContent<K extends ContentKind>(kind: K, value: unknown): asserts value is ContentMap[K] {
   assertRecord(value)
   if (kind === 'rockets' && 'specs' in value && !validVehicleSpecs(value.specs)) throw new ApiError('기체 제원 응답 형식이 올바르지 않습니다.', 200)
+  if (kind === 'rockets' && 'engines' in value && !validVehicleEngines(value.engines)) throw new ApiError('로켓 모터 응답 형식이 올바르지 않습니다.', 200)
   const fields = kind === 'rockets' ? ['name', 'series', 'descriptionMd', 'maxAltitudeM', 'sizeM', 'payloadKg']
     : kind === 'site' ? ['value'] : ['title', 'bodyMd', 'authorLabel', 'displayDate']
   if (kind === 'posts' && (!('attachments' in value) || !Array.isArray(value.attachments) || value.attachments.some((item: unknown) => !validAttachment(item)))) throw new ApiError('첨부 응답 형식이 올바르지 않습니다.', 200)

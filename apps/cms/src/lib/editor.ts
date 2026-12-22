@@ -6,7 +6,8 @@ export function editable<K extends ContentKind>(kind: K, record: ContentMap[K]):
     const rocket = record as ContentMap['rockets']
     return { name: rocket.name, series: rocket.series, descriptionMd: rocket.descriptionMd,
       maxAltitudeM: rocket.maxAltitudeM, sizeM: rocket.sizeM, payloadKg: rocket.payloadKg,
-      coverMediaId: rocket.coverMediaId ?? null, youtubeId: rocket.youtubeId ?? null, published: rocket.published ?? true, specs: getVehicleSpecs(rocket) } as unknown as Editable<K>
+      coverMediaId: rocket.coverMediaId ?? null, youtubeId: rocket.youtubeId ?? null, published: rocket.published ?? true, specs: getVehicleSpecs(rocket),
+      ...(rocket.engines === undefined ? {} : { engines: rocket.engines.map(item => ({ ...item })) }) } as unknown as Editable<K>
   }
   if (kind === 'site') {
     const site = record as ContentMap['site']

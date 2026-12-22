@@ -1,4 +1,6 @@
 import VehicleSpecsEditor from './VehicleSpecsEditor'
+import VehicleEnginesEditor from './VehicleEnginesEditor'
+import { validVehicleEngines } from '../lib/vehicleEngines'
 import { validVehicleSpecs } from '../lib/vehicleSpecs'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api/client'
@@ -13,6 +15,9 @@ import YouTubeField from './YouTubeField'
 import type { ResourceRecord } from '../lib/resources'
 import VehicleClassification from './VehicleClassification'
 import { preserveOnSessionExpiry, restoredMessage, takeExpiredDraft } from '../lib/sessionRecovery'
+
+/** An API without engine editing omits the field; there is nothing to validate or send then. */
+const enginesValid = (engines: unknown) => engines === undefined || validVehicleEngines(engines)
 
 const fields = {
   rockets: [
@@ -77,7 +82,7 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
   const seriesId = kind === 'rockets' ? (draft as Editable<'rockets'>).series : ''
   const typeId = chosenType ?? vehicleSeries.find(series => series.id === seriesId)?.typeId ?? ''
   const classificationValid = kind !== 'rockets' || (!!seriesId && (chosenType === null || vehicleSeries.some(series => series.id === seriesId && series.typeId === chosenType)))
-  const autosave = useAutosave({ key: `${kind}:${record.id}`, dirty, fingerprint: JSON.stringify(draft), enabled: !demo && !busy && !disabled && !conflict && classificationValid && (kind !== 'rockets' || validVehicleSpecs((draft as Editable<'rockets'>).specs)), save })
+  const autosave = useAutosave({ key: `${kind}:${record.id}`, dirty, fingerprint: JSON.stringify(draft), enabled: !demo && !busy && !disabled && !conflict && classificationValid && (kind !== 'rockets' || (validVehicleSpecs((draft as Editable<'rockets'>).specs) && enginesValid((draft as Editable<'rockets'>).engines))), save })
   async function readLatest() {
     if (busy || disabled) return
     setBusy(true); setError('')
@@ -130,6 +135,7 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
         </label>
       })}</div>}
       {kind === 'rockets' && <><VehicleSpecsEditor specs={(draft as Editable<'rockets'>).specs ?? []} disabled={disabled || demo || busy} onChange={specs => setDraft(previous => ({ ...previous, specs }))} />{!validVehicleSpecs((draft as Editable<'rockets'>).specs) && <p className="notice">추가한 제원의 항목명과 값을 입력해야 자동 저장됩니다.</p>}</>}
+      {kind === 'rockets' && (draft as Editable<'rockets'>).engines !== undefined && <><VehicleEnginesEditor engines={(draft as Editable<'rockets'>).engines ?? []} disabled={disabled || demo || busy} onChange={engines => setDraft(previous => ({ ...previous, engines }))} />{!enginesValid((draft as Editable<'rockets'>).engines) && <p className="notice">로켓 모터의 표시된 칸을 고쳐야 자동 저장됩니다.</p>}</>}
       {kind === 'rockets' && <div className="fields"><label>대표 이미지<input readOnly value={String((draft as Editable<'rockets'>).coverMediaId ?? '')} /><input aria-label="대표 이미지 업로드" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || demo || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadCover(file); event.target.value = '' }} /></label><ImagePreview key={(draft as Editable<'rockets'>).coverMediaId ?? 'none'} mediaId={(draft as Editable<'rockets'>).coverMediaId} alt="대표 이미지 미리보기" /><button type="button" disabled={disabled || demo || busy || !(draft as Editable<'rockets'>).coverMediaId} onClick={() => setDraft({ ...draft, coverMediaId: null })}>대표 이미지 연결 해제</button></div>}
       {kind === 'rockets' && <div className="fields"><YouTubeField label="기체 영상 YouTube 주소" value={(draft as Editable<'rockets'>).youtubeId} disabled={disabled || demo || busy} onChange={youtubeId => setDraft(previous => ({ ...previous, youtubeId }))} /></div>}
       {kind === 'rockets' && <label className="check"><input type="checkbox" disabled={disabled || demo || busy} checked={(draft as Editable<'rockets'>).published ?? true} onChange={event => setDraft({ ...draft, published: event.target.checked })} />공개</label>}

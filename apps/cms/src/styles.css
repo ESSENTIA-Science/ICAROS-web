@@ -41,7 +41,16 @@ h3 { font-size: 1.7rem; }
 .vehicleSpecFields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(6rem, .5fr) auto; gap: var(--sp-2); align-items: end; margin-bottom: var(--sp-3); }
 .vehicleSpecsPreview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .vehicleSpecsPreview dd { margin: 0; }
-@media (max-width: 650px) { .vehicleSpecFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vehicleEnginesEditor { margin-block: var(--sp-5); }
+.vehicleEngineFields { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) minmax(5rem, .6fr) minmax(0, 1fr); gap: var(--sp-2); align-items: start; margin: 0 0 var(--sp-3); padding: var(--sp-3); border: 1px solid var(--rule); min-width: 0; }
+.vehicleEngineFields legend { padding-inline: var(--sp-1); font-weight: 600; }
+.vehicleEngineFields label { min-width: 0; }
+.vehicleEngineActions { grid-column: 1 / -1; display: flex; gap: var(--sp-2); justify-content: flex-end; }
+.fieldError { display: block; margin-top: var(--sp-1); color: var(--err); font-size: 1.3rem; }
+.vehicleEnginesPreview { width: 100%; border-collapse: collapse; margin-block: var(--sp-3); font-size: 1.4rem; }
+.vehicleEnginesPreview caption { text-align: left; font-weight: 600; margin-bottom: var(--sp-1); }
+.vehicleEnginesPreview th, .vehicleEnginesPreview td { text-align: left; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--rule); }
+@media (max-width: 650px) { .vehicleSpecFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vehicleEngineFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vehicleEngineFields > label:first-of-type { grid-column: 1 / -1; } }
 .tabList { display: flex; gap: var(--sp-4); flex-wrap: wrap; }
 .tabGroup { display: grid; align-content: end; }
 .tabGroup > div { display: flex; flex-wrap: wrap; }

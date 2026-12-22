@@ -209,6 +209,37 @@ try {
       await context.close()
     }
   })
+  await scenario('rocket motors add, reorder, block invalid values and delete through vehicle autosave', async () => {
+    const state = fixture(); state.records.rockets[0].engines = []
+    const { page, context, errors } = await setup(state, 'vehicles')
+    await page.locator('.listItems button').first().click()
+    const motors = page.getByRole('region', { name: '로켓 모터' })
+    await motors.getByRole('button', { name: '로켓 모터 추가', exact: true }).click()
+    await motors.getByLabel('모터 1 종류').fill('KNSB I-class'); await motors.getByLabel('모터 1 추력').fill('420.5')
+    await motors.getByLabel('모터 1 연소 시간').fill('1.85'); await motors.getByLabel('모터 1 개수').fill('2')
+    const saved = () => updates(state).at(-1)?.body?.engines
+    await waitUntil(() => JSON.stringify(saved()) === JSON.stringify([{ type: 'KNSB I-class', thrustN: '420.5', burnTimeS: '1.85', count: 2, mode: null }]))
+    await motors.getByRole('button', { name: '로켓 모터 추가', exact: true }).click(); await motors.getByLabel('모터 2 종류').fill('Sustainer')
+    await waitUntil(() => saved()?.length === 2)
+    await motors.getByRole('button', { name: '모터 2 위로' }).click()
+    await waitUntil(() => saved()?.[0]?.type === 'Sustainer')
+    const before = updates(state).length
+    await motors.getByLabel('모터 1 추력').fill('0')
+    await motors.getByText('0보다 큰 숫자를 소수 둘째 자리까지 입력해 주세요.').waitFor()
+    await page.getByText('로켓 모터의 표시된 칸을 고쳐야 자동 저장됩니다.').waitFor()
+    await page.waitForTimeout(1200); assert.equal(updates(state).length, before)
+    await motors.getByLabel('모터 1 추력').fill(''); await motors.getByRole('button', { name: '모터 2 삭제' }).click()
+    await waitUntil(() => JSON.stringify(saved()) === JSON.stringify([{ type: 'Sustainer', thrustN: null, burnTimeS: null, count: 1, mode: null }]))
+    assert.deepEqual(state.records.rockets[0].engines, saved()); assert.deepEqual(errors, []); await context.close()
+  })
+  await scenario('vehicle editor hides rocket motors and never sends engines to an API that does not report them', async () => {
+    const state = fixture(); const { page, context, errors } = await setup(state, 'vehicles')
+    await page.locator('.listItems button').first().click()
+    await page.getByLabel('이름', { exact: true }).fill('renamed vehicle')
+    await waitUntil(() => updates(state).some(call => call.body?.name === 'renamed vehicle'))
+    assert.equal(await page.getByRole('region', { name: '로켓 모터' }).count(), 0)
+    assert.ok(updates(state).every(call => !Object.hasOwn(call.body ?? {}, 'engines'))); assert.deepEqual(errors, []); await context.close()
+  })
   await scenario('vehicle create 409 recovers same address by latest version update or explicit discard without another POST', async () => {
     for (const reapply of [true, false]) {
       const state = fixture(); const { page, context } = await setup(state, 'vehicles')
