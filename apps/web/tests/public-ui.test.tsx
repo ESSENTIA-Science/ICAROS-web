@@ -124,6 +124,17 @@ it('shows every assigned department on the member card in either department sect
   }
 })
 
+it('shows the member position title only when one is set', () => {
+  const base: MemberDto = { id: 'member', name: '테스트 부원', role: '이관된 역할 문구', squad: '비행제어부',
+    school: '테스트고', bioMd: null, imageSrc: '/assets/img/member/profile.webp', hasPhoto: false }
+  const titled = renderToStaticMarkup(<MemberCard member={{ ...base, positionTitle: '총괄' }} departmentLabel="비행제어부" />)
+  expect(titled).toMatch(/테스트 부원<\/p><p class="[^"]*positionTitle[^"]*">총괄<\/p>/)
+  expect(titled).toContain('테스트고')
+  const plain = renderToStaticMarkup(<MemberCard member={{ ...base, positionTitle: null }} departmentLabel="비행제어부" />)
+  expect(plain).not.toContain('positionTitle')
+  expect(plain).not.toContain('이관된 역할 문구')
+})
+
 it('renders member biography Markdown while blocking embedded images and raw HTML', () => {
   const member: MemberDto = { id: 'member', name: '테스트 부원', role: null, squad: '비행제어부',
     school: null, bioMd: '**비행 제어**를 담당합니다.\n\n![개인 사진](https://example.com/private.webp)\n\n<img src="https://example.com/raw.webp">',

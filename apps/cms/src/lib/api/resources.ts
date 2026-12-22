@@ -87,7 +87,7 @@ async function request(path: string, init: RequestInit = {}): Promise<unknown> {
 
 const outbound: Record<string, Partial<Record<keyof ResourceRecord, string>>> = {
   departments: { name: 'name', position: 'sortOrder', leadMemberId: 'leadMemberId' },
-  members: { name: 'name', description: 'bioMd', departmentIds: 'departmentIds', position: 'sortOrder', imageMediaId: 'imageMediaId', published: 'published' },
+  members: { name: 'name', positionTitle: 'positionTitle', school: 'school', description: 'bioMd', departmentIds: 'departmentIds', position: 'sortOrder', imageMediaId: 'imageMediaId', published: 'published' },
   'vehicle-types': { name: 'label', position: 'sortOrder' },
   'vehicle-series': { name: 'label', description: 'descriptionMd', typeId: 'typeId', position: 'sortOrder' },
   panels: { title: 'headline', description: 'body', mediaId: 'mediaId', posterMediaId: 'posterMediaId', position: 'sortOrder', ctaLabel: 'ctaLabel', ctaHref: 'ctaHref', published: 'published' },

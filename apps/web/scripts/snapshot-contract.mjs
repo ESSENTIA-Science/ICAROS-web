@@ -207,6 +207,8 @@ export function validateSnapshot(data, publicRoot = resolve(process.cwd(), 'publ
     if (member.departmentIds !== undefined && (!Array.isArray(member.departmentIds) || member.departmentIds.length > 20 ||
       member.departmentIds.some(id => typeof id !== 'string' || !UUID.test(id) || !departmentIds.has(id.toLowerCase())) ||
       new Set(member.departmentIds.map(id => typeof id === 'string' ? id.toLowerCase() : id)).size !== member.departmentIds.length)) throw new Error(`Invalid member department IDs: ${member.id}`)
+    if (member.positionTitle != null && (typeof member.positionTitle !== 'string' || !member.positionTitle.trim() ||
+      member.positionTitle.length > 60)) throw new Error(`Invalid member position title: ${member.id}`)
     const placeholder = '/assets/img/member/profile.webp'
     const approvedPhoto = member.hasPhoto === true && member.imageSrc !== placeholder &&
       /^\/assets\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(member.imageSrc) &&

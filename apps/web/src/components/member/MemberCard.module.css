@@ -87,6 +87,14 @@
   color: var(--fg);
 }
 
+.positionTitle {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-body-s);
+  color: var(--fg);
+}
+
 .role {
   font-size: var(--fs-body-s);
   line-height: var(--lh-body-s);

@@ -1,7 +1,7 @@
 import 'server-only'
 import { getSnapshot } from '@/lib/content/snapshot'
 export const MEMBER_PLACEHOLDER = '/assets/img/member/profile.webp'
-export type MemberDto = { id: string; name: string; role: string | null; squad: string | null; squads?: string[]; departmentIds?: string[]; school: string | null; bioMd: string | null; imageSrc: string; hasPhoto: boolean }
+export type MemberDto = { id: string; name: string; role: string | null; squad: string | null; squads?: string[]; departmentIds?: string[]; school: string | null; positionTitle?: string | null; bioMd: string | null; imageSrc: string; hasPhoto: boolean }
 export type Department = { id: string; name: string; sortOrder: number; leadMemberId?: string | null }
 export const listDepartmentsSafe = async (): Promise<readonly Department[]> => getSnapshot().departments ?? []
 export type MemberSquad = { squad: string | null; key: string; members: MemberDto[] }

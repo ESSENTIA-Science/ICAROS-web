@@ -132,6 +132,13 @@ describe('resources API DTO adapter', () => {
     expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ name: '김', departmentIds: departments })
   })
 
+  it('sends member school and position title with their API names', async () => {
+    const fetcher = fetchWith({ id, version: nextVersion, name: '김', departmentIds: [], school: '제주과학고', positionTitle: '부총괄' })
+    await expect(resourcesApi.update('members', id, version, { name: '김', school: '제주과학고', positionTitle: '부총괄' }))
+      .resolves.toMatchObject({ school: '제주과학고', positionTitle: '부총괄' })
+    expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ name: '김', school: '제주과학고', positionTitle: '부총괄' })
+  })
+
   it('deletes with If-Match and an encoded ID', async () => {
     const fetcher = fetchWith({ id: 'item/1' })
     await expect(resourcesApi.remove('departments', 'item/1', version)).resolves.toBeUndefined()
