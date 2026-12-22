@@ -9,6 +9,8 @@ export interface RecordBase {
 }
 
 export interface VehicleSpec { readonly label: string; readonly value: string; readonly unit: string }
+/** One propulsion row (rocket motor). Decimals stay strings; empty optional values are null. */
+export interface VehicleEngine { readonly type: string; readonly thrustN: string | null; readonly burnTimeS: string | null; readonly count: number; readonly mode: string | null }
 
 export interface Rocket extends RecordBase {
   readonly name: string
@@ -18,6 +20,8 @@ export interface Rocket extends RecordBase {
   readonly sizeM: string
   readonly payloadKg: string
   readonly specs?: VehicleSpec[]
+  /** Missing when the API predates engine editing; the CMS then never sends the field. */
+  readonly engines?: VehicleEngine[]
 }
 
 export interface SiteContent extends RecordBase {

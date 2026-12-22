@@ -4,7 +4,7 @@ import type { ContentKind, Editable } from '../lib/api/types'
 export default function Preview<K extends ContentKind>({ kind, draft }: { kind: K; draft: Editable<K> }) {
   if (kind === 'rockets') {
     const value = draft as Editable<'rockets'>
-    return <div className="previewBody"><span className="eyebrow">VEHICLES / {value.series || 'SERIES'}</span><h3>{value.name || '기체 이름'}</h3><dl className="vehicleSpecsPreview">{getVehicleSpecs(value).map((item, index) => <div key={index}><dt>{item.label}</dt><dd>{item.value} {item.unit}</dd></div>)}</dl><p className="previewText">{value.descriptionMd || '설명을 입력하세요.'}</p></div>
+    return <div className="previewBody"><span className="eyebrow">VEHICLES / {value.series || 'SERIES'}</span><h3>{value.name || '기체 이름'}</h3><dl className="vehicleSpecsPreview">{getVehicleSpecs(value).map((item, index) => <div key={index}><dt>{item.label}</dt><dd>{item.value} {item.unit}</dd></div>)}</dl>{value.engines?.length ? <table className="vehicleEnginesPreview"><caption>로켓 모터</caption><thead><tr><th scope="col">종류</th><th scope="col">추력</th><th scope="col">연소 시간</th><th scope="col">개수</th></tr></thead><tbody>{value.engines.map((item, index) => <tr key={index}><th scope="row">{item.type || '모터 종류'}</th><td>{item.thrustN ? `${item.thrustN} Ns` : '—'}</td><td>{item.burnTimeS ? `${item.burnTimeS} s` : '—'}</td><td>{Number.isFinite(item.count) ? item.count : '—'}</td></tr>)}</tbody></table> : null}<p className="previewText">{value.descriptionMd || '설명을 입력하세요.'}</p></div>
   }
   if (kind === 'site') {
     const value = draft as Editable<'site'>

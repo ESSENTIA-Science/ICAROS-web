@@ -1,5 +1,6 @@
 export type {
   VehicleSpec,
+  VehicleEngine,
   PublishState,
   ContentKind,
   RecordBase,
