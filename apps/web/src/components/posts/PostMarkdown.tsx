@@ -65,7 +65,7 @@ export function isPublishedPdf(src: string): boolean {
 }
 
 /**
- * 임무 본문의 PDF 링크를 그 자리에서 미리 보여 준다. CMS 는 예전에 PDF 를 제목 없는 링크로 넣었고, 지금은 icaros:pdf 표식을 단다.
+ * 본문과 첨부의 PDF 링크를 그 자리에서 미리 보여 준다. 임무 본문은 예전에 PDF 를 제목 없는 링크로 넣었고, 지금은 icaros:pdf 표식을 단다.
  * 미리보기 창은 이번 게시가 내보낸 PDF(스냅샷 media 목록에 있는 주소)에만 연다. 그 밖의 주소는 링크로만 둔다.
  */
 function pdfPreviewLink(published: ReadonlySet<string>) {

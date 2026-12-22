@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import PostMarkdown, { isPublishedPdf } from '@/components/posts/PostMarkdown'
+import PostMarkdown from '@/components/posts/PostMarkdown'
+import { publishedPdfUrls } from '@/lib/media/published-pdfs'
 import YouTubeEmbed from '@/components/media/YouTubeEmbed'
 import { getSnapshot } from '@/lib/content/snapshot'
 import { pageMetadata } from '@/lib/seo'
@@ -28,7 +29,6 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   const snapshot = getSnapshot()
   const mission = snapshot.missions.find((item) => item.id === id)
   if (!mission) notFound()
-  const publishedPdfs = new Set(Object.values(snapshot.media).filter(isPublishedPdf))
   return <section data-section-theme="ink" data-palette="mono" className={styles.section}>
     <article className={`container ${styles.inner}`}>
       <Link href="/missions" className={styles.back}>임무 목록으로</Link>
@@ -40,7 +40,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
         <div><dt>장소</dt><dd>{mission.location}</dd></div>
       </dl>
       <YouTubeEmbed id={mission.youtubeId} title={mission.title} className={styles.video} />
-      <div className={styles.prose}><PostMarkdown content={mission.bodyMd} allowedElements={allowedBodyElements} publishedPdfs={publishedPdfs} /></div>
+      <div className={styles.prose}><PostMarkdown content={mission.bodyMd} allowedElements={allowedBodyElements} publishedPdfs={publishedPdfUrls(snapshot)} /></div>
       <Link href="/missions" className={styles.back}>임무 목록으로</Link>
     </article>
   </section>

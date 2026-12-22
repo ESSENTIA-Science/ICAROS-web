@@ -201,3 +201,17 @@ it('embeds YouTube only from a bare video ID through youtube-nocookie', async ()
     expect(renderToStaticMarkup(<YouTubeEmbed id={id} title="x" />)).toBe('')
   }
 })
+
+it('post attachments preview exported PDFs and keep videos and external PDFs as before', () => {
+  const pdf = 'https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b11/abc.pdf'
+  const html = renderToStaticMarkup(<PostMarkdown content="본문" publishedPdfs={new Set([pdf])} attachments={[
+    { kind: 'pdf', src: pdf, title: '발표 자료' },
+    { kind: 'pdf', src: 'https://other.example/x.pdf', title: '외부 자료' },
+    { kind: 'video', src: 'https://media.example/published/9b0d5f1e-1c3f-4c55-9a5c-0d5f3a2e7b12/v.mp4', title: '영상' },
+  ]} />)
+  expect(html).toMatch(new RegExp(`<iframe[^>]*src="${pdf}"`))
+  expect(html.match(/<iframe/g)).toHaveLength(1)
+  expect(html).not.toContain('sandbox')
+  expect(html).toContain('<a href="https://other.example/x.pdf">외부 자료</a>')
+  expect(html).toContain('<video')
+})

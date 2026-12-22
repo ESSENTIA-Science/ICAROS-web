@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PostMarkdown from '@/components/posts/PostMarkdown'
 import { getSnapshot } from '@/lib/content/snapshot'
+import { publishedPdfUrls } from '@/lib/media/published-pdfs'
 import { pageMetadata, excerptDescription } from '@/lib/seo'
 import styles from './page.module.css'
 export const dynamicParams = true
@@ -25,7 +26,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       <Link href="/posts" className={styles.back}>목록으로</Link>
       <h1 className={styles.title}>{post.title}</h1>
       <p className={styles.meta}><time dateTime={post.displayDate} className="num">{post.displayDate}</time></p>
-      <div className={styles.prose}><PostMarkdown content={post.contentMd} attachments={post.attachments} /></div>
+      <div className={styles.prose}><PostMarkdown content={post.contentMd} attachments={post.attachments} publishedPdfs={publishedPdfUrls(getSnapshot())} /></div>
       <div className={styles.footer}><Link href="/posts" className={styles.back}>목록으로</Link>
       {post.forumPostId ? <a className={styles.link} href={`https://www.essentia-sci.org/community/${encodeURIComponent(post.forumPostId)}`} target="_blank" rel="noreferrer">ESSENTIA 커뮤니티에서 보기</a> : null}</div>
     </article>
