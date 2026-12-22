@@ -7,6 +7,8 @@ export type ResourceRecord = {
   leadMemberId?: string | null
   departmentId?: string | null
   departmentIds?: string[]
+  school?: string | null
+  positionTitle?: string | null
   typeId?: string | null
   seriesId?: string | null
   vehicleId?: string | null
@@ -39,6 +41,7 @@ export const resourceLabels: Partial<Record<keyof ResourceRecord, string>> = {
   galleryMediaIds: '갤러리', modelMediaId: '3D 모델 (GLB)', amount: '현재 금액', goal: '목표 금액',
   roundLabel: '후원 차수', postId: '게시글', published: '공개',
   ctaLabel: '이동 버튼 문구', ctaHref: '이동할 페이지 링크',
+  school: '학교', positionTitle: '직책',
 }
 export const resourceTabs: { id: ResourceKind; label: string; description: string }[] = [
   { id: 'departments', label: '부서', description: '부서와 인원 배정을 관리합니다.' },
@@ -52,7 +55,7 @@ export const resourceTabs: { id: ResourceKind; label: string; description: strin
 ]
 export const fields: Partial<Record<ResourceKind, (keyof ResourceRecord)[]>> = {
   departments: ['name', 'position', 'leadMemberId'],
-  members: ['name', 'departmentIds', 'imageMediaId', 'description', 'published'],
+  members: ['name', 'positionTitle', 'departmentIds', 'school', 'imageMediaId', 'description', 'published'],
   vehicles: ['name', 'typeId', 'seriesId', 'description', 'galleryMediaIds', 'modelMediaId', 'position', 'published'],
   'vehicle-types': ['name', 'position'],
   'vehicle-series': ['name', 'typeId', 'description', 'position'],

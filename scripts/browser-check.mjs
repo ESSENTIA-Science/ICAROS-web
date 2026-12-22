@@ -302,6 +302,17 @@ try {
     await page.getByRole('checkbox', { name: '전자부', exact: true }).uncheck(); await waitUntil(() => state.records.members[0].departmentIds.length === 1)
     assert.deepEqual(state.records.members[0].departmentIds, [first]); await context.close()
   })
+  await scenario('member school and position title autosave, survive refresh, and clear to null', async () => {
+    const state = fixture(); const { page, context } = await setup(state)
+    await page.locator('.listItems button').first().click()
+    await page.getByLabel('직책', { exact: true }).fill('부총괄'); await page.getByLabel('학교', { exact: true }).fill('합성 학교')
+    await waitUntil(() => state.records.members[0].positionTitle === '부총괄' && state.records.members[0].school === '합성 학교')
+    if (process.env.ICAROS_BROWSER_SHOT) await page.screenshot({ path: process.env.ICAROS_BROWSER_SHOT, fullPage: true })
+    await page.getByRole('button', { name: '새로고침', exact: true }).click()
+    assert.equal(await page.getByLabel('직책', { exact: true }).inputValue(), '부총괄'); assert.equal(await page.getByLabel('학교', { exact: true }).inputValue(), '합성 학교')
+    await page.getByLabel('직책', { exact: true }).fill('   '); await waitUntil(() => state.records.members[0].positionTitle === null)
+    assert.equal(updates(state).at(-1).body.positionTitle, null); assert.equal(state.records.members[0].school, '합성 학교'); await context.close()
+  })
   await scenario('department equal-position move uses full order PUT and refresh keeps normalized response', async () => {
     const state = fixture(); const { page, context } = await setup(state, 'departments')
     await page.locator('.listItems button').first().click(); await page.getByRole('button', { name: '아래로', exact: true }).click()

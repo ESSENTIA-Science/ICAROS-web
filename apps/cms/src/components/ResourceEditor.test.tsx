@@ -51,6 +51,12 @@ describe('ResourceEditor read-only mode', () => {
     expect(html).toMatch(/type="checkbox"[^>]*checked=""[^>]*\/>추진/)
     expect(html).toMatch(/type="checkbox"[^>]*\/>전자/)
   })
+  it('offers school and position title inputs for a member', () => {
+    state.overrides.set(2, { name: '멤버', departmentIds: [], school: '제주과학고', positionTitle: '총괄' })
+    const html = renderToStaticMarkup(<ResourceEditor kind="members" />)
+    expect(html).toMatch(/학교<input[^>]*maxLength="200"[^>]*value="제주과학고"/)
+    expect(html).toMatch(/직책<input[^>]*maxLength="60"[^>]*value="총괄"/)
+  })
   it('shows panel CTA label and internal destination controls', () => {
     const html = renderToStaticMarkup(<ResourceEditor kind="panels" />)
     expect(html).toContain('이동 버튼 문구')

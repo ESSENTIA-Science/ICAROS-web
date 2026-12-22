@@ -166,7 +166,8 @@
       "name": "테스트 부원",
       "role": "검증",
       "squad": "합성 부서",
-      "school": null,
+      "school": "합성 학교",
+      "positionTitle": "총괄",
       "bioMd": "합성 명단입니다.",
       "imageSrc": "/assets/img/member/profile.webp",
       "hasPhoto": false

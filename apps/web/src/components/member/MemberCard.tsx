@@ -17,7 +17,7 @@ import styles from './MemberCard.module.css'
 const BIO_DISALLOWED: readonly string[] = ['img']
 
 /**
- * 스냅샷의 `school` 값을 화면에 표시한다.
+ * 스냅샷의 `positionTitle`(직책)과 `school` 값을 화면에 표시한다. 값이 없으면 줄을 만들지 않는다.
  * 부원 다수가 미성년자라 이름·역할·학교 외의 식별 정보는 넣지 않는다.
  *
  * 사진 유무로 프레임의 **톤**만 바꾼다 —
@@ -54,6 +54,7 @@ export default function MemberCard({ member, departmentLabel }: { member: Member
         </div>
         <div className={styles.body}>
           <p className={styles.name}>{member.name}</p>
+          {member.positionTitle ? <p className={styles.positionTitle}>{member.positionTitle}</p> : null}
           <p className={styles.role}>{departmentLabel}</p>
           {member.school ? <p className={styles.school}>{member.school}</p> : null}
         </div>
