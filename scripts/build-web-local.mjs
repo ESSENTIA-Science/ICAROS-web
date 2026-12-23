@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import pg from 'pg'
@@ -14,9 +14,15 @@ const mediaRoot = resolve(publicRoot, 'assets/local-media')
 const snapshotPath = resolve(root, 'docs/.local/local-public-snapshot.json')
 const databaseUrl = process.env.ICAROS_LOCAL_DATABASE_URL ?? 'postgres://icaros:icaros_local_dev@127.0.0.1:5435/icaros'
 const target = new URL(databaseUrl)
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) || target.port !== '5435') {
+// The dev.sh container reaches the same local database as the compose service `db` on its internal port.
+const composeDb = target.hostname === 'db' && target.port === '5432'
+if (!composeDb && (!['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) || target.port !== '5435')) {
   throw new Error('Local preview accepts only the local PostgreSQL port 5435')
 }
+// ICAROS_DEV_SKIP_MEDIA=1 writes placeholder files instead of fetching media; production storage is never read.
+const skipMedia = process.env.ICAROS_DEV_SKIP_MEDIA === '1'
+// ICAROS_DEV_SNAPSHOT_ONLY=1 stops after writing the snapshot so `next dev` can serve it.
+const snapshotOnly = process.env.ICAROS_DEV_SNAPSHOT_ONLY === '1'
 
 const mediaExtension = new Map([
   ['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'],
@@ -62,6 +68,34 @@ function localLegacyImage(path) {
   return existsSync(resolve(publicRoot, path.slice(1))) ? path : null
 }
 
+const PLACEHOLDER_PDF = (() => {
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+  const text = 'BT /F1 28 Tf 72 760 Td (Local placeholder PDF) Tj ET'
+  objects[3] = `<< /Length ${text.length} >>\nstream\n${text}\nendstream`
+  let body = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = body.length
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const xref = body.length
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}`
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(body, 'latin1')
+})()
+
+/** Writes a stand-in for one media file from files already in public/, for local previews without storage access. */
+export function writePlaceholderMedia(media, destination) {
+  if (media.mime?.startsWith('image/')) {
+    const source = media.entity_type === 'member' ? 'assets/img/member/profile.webp' : 'assets/img/rocket/icx2.webp'
+    copyFileSync(resolve(publicRoot, source), destination)
+  } else if (media.mime === 'application/pdf') writeFileSync(destination, PLACEHOLDER_PDF)
+  else if (media.mime === 'model/gltf-binary') copyFileSync(resolve(publicRoot, 'assets/models/icx-2.glb'), destination)
+  else throw new Error(`No local placeholder for media type ${media.mime}`)
+}
+
 function download(media, destination) {
   return new Promise((resolveDownload, reject) => {
     const local = media.bucket === process.env.ICAROS_LOCAL_S3_BUCKET
@@ -88,7 +122,7 @@ export function localMemberSnapshot(member, portrait, urlFor) {
     id: member.id, name: member.name, role: member.role, squad: member.public_squad,
     squads: member.public_squads ?? (member.public_squad ? [member.public_squad] : []),
     departmentIds: member.department_ids ?? [],
-    school: member.school, bioMd: member.bio_md ?? null,
+    school: member.school, positionTitle: member.position_title ?? null, bioMd: member.bio_md ?? null,
     imageSrc: portrait ? urlFor(portrait.id) : '/assets/img/member/profile.webp',
     hasPhoto: portrait !== null, published: true,
   }
@@ -261,6 +295,7 @@ async function main() {
     if (value) for (const match of value.matchAll(mediaIdPattern)) requireMedia(match[1])
   }
 
+  if (skipMedia && bioIds.size) throw new Error('Member biography images need real media; unset ICAROS_DEV_SKIP_MEDIA')
   const { compatMedia, privateUrls } = await collectLocalMemberBioMedia(bioIds, mediaById, resolve(root, 'docs/.local'))
 
   rmSync(mediaRoot, { recursive: true, force: true })
@@ -284,7 +319,8 @@ async function main() {
   await Promise.all(Array.from({ length: Math.min(4, selected.length) }, async () => {
     while (next < selected.length) {
       const entry = selected[next++]
-      await download(entry.media, entry.destination)
+      if (skipMedia) writePlaceholderMedia(entry.media, entry.destination)
+      else await download(entry.media, entry.destination)
       chmodSync(entry.destination, 0o600)
     }
   }))
@@ -331,6 +367,7 @@ async function main() {
         ...(vehicle.specs == null ? {} : { specs: vehicle.specs }),
         maxAltitudeM: numeric(vehicle.max_altitude_m), sizeM: numeric(vehicle.size_m), payloadKg: numeric(vehicle.payload_kg),
         descriptionMd: vehicle.description_md?.replace(mediaIdPattern, (_, id) => urlFor(id)) ?? null,
+        youtubeId: vehicle.youtube_id ?? null,
         engines: rows.engines.filter((engine) => engine.rocket_id === vehicle.id).map((engine) => ({
           id: engine.id, type: engine.type, thrustN: numeric(engine.thrust_n),
           burnTimeS: numeric(engine.burn_time_s), count: engine.count, mode: engine.mode,
@@ -365,6 +402,7 @@ async function main() {
       location: mission.location, outcome: mission.outcome, summary: mission.summary,
       bodyMd: mission.body_md.replace(mediaIdPattern, (_, id) => urlFor(id)),
       imageSrc: mission.cover_media_id ? urlFor(mission.cover_media_id) : null,
+      youtubeId: mission.youtube_id ?? null,
       published: true,
     })),
     media: mediaUrls,
@@ -375,7 +413,11 @@ async function main() {
   const bytes = Buffer.from(JSON.stringify(snapshot))
   writeFileSync(snapshotPath, bytes, { mode: 0o600 })
   const sha256 = createHash('sha256').update(bytes).digest('hex')
-  console.log(`Local DB snapshot: ${snapshot.vehicles.length} vehicles, ${snapshot.members.length} members, ${snapshot.panels.length} panels, ${snapshot.posts.length} archived posts, ${snapshot.missions.length} missions, ${selected.length} media files`)
+  console.log(`Local DB snapshot: ${snapshot.vehicles.length} vehicles, ${snapshot.members.length} members, ${snapshot.panels.length} panels, ${snapshot.posts.length} archived posts, ${snapshot.missions.length} missions, ${selected.length} media files${skipMedia ? ' (placeholders)' : ''}`)
+  if (snapshotOnly) {
+    writeFileSync(`${snapshotPath}.sha256`, `${sha256}\n`, { mode: 0o600 })
+    return
+  }
   const build = spawnSync('npm', ['run', 'build', '-w', '@icaros/web'], {
     cwd: root,
     env: { ...process.env, ICAROS_SNAPSHOT: snapshotPath, ICAROS_SNAPSHOT_SHA256: sha256 },

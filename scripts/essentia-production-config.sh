@@ -1,4 +1,4 @@
-# Sourced by dev.sh and the read-only smoke launcher. ROOT_DIR must be set.
+# Sourced by dev-static.sh and the read-only smoke launcher. ROOT_DIR must be set.
 load_essentia_production_config() {
   # Disable shell tracing before touching credentials, including when invoked with bash -x.
   set +x

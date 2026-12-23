@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   ...(process.env.ICAROS_BUILD_ID ? { generateBuildId: async () => process.env.ICAROS_BUILD_ID! } : {}),
   images: { unoptimized: true },
+  // ./dev.sh serves the dev server at 127.0.0.1:4200; without this Next blocks its live-reload socket. Dev only.
+  allowedDevOrigins: ['127.0.0.1'],
 }
 
 export default nextConfig

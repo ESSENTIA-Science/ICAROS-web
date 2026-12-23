@@ -18,9 +18,9 @@ COGNITO_ADMIN_GROUP=ICAROS-admin
 COGNITO_LOCAL_ADMIN_EMAIL=...
 ```
 
-여러 관리자 이메일은 `COGNITO_LOCAL_ADMIN_EMAILS`에 쉼표로 구분해 설정한다. 두 변수가 함께 있으면 복수 설정을 우선한다. 임시 비밀번호는 추적하지 않는 `docs/.local/cognito-admin-credentials.json`에 저장하며 첫 로그인에서 직접 변경한다. 초대 메일 발송은 사용자 요청 시 AWS CLI의 `admin-create-user`로 진행하고 기존 임시 사용자는 `RESEND`를 사용한다. `dev.sh`는 메일을 발송하지 않는다.
+여러 관리자 이메일은 `COGNITO_LOCAL_ADMIN_EMAILS`에 쉼표로 구분해 설정한다. 두 변수가 함께 있으면 복수 설정을 우선한다. 임시 비밀번호는 추적하지 않는 `docs/.local/cognito-admin-credentials.json`에 저장하며 첫 로그인에서 직접 변경한다. 초대 메일 발송은 사용자 요청 시 AWS CLI의 `admin-create-user`로 진행하고 기존 임시 사용자는 `RESEND`를 사용한다. `dev-static.sh`는 메일을 발송하지 않는다.
 
-5. `./dev.sh`를 실행한다. `COGNITO_LOCAL_ADMIN_EMAIL`이 설정됐을 때만 로컬 DB에 해당 이메일의 관리자 매핑을 생성한다. 기존 행의 활성 상태나 비밀번호는 바꾸지 않는다. `/admin/`의 버튼은 Cognito로 이동하며, callback 후 API가 검증된 ID token의 그룹·이메일을 확인하고 짧은 HttpOnly 세션을 만든다.
+5. `./dev-static.sh`를 실행한다. `COGNITO_LOCAL_ADMIN_EMAIL`이 설정됐을 때만 로컬 DB에 해당 이메일의 관리자 매핑을 생성한다. 기존 행의 활성 상태나 비밀번호는 바꾸지 않는다. `/admin/`의 버튼은 Cognito로 이동하며, callback 후 API가 검증된 ID token의 그룹·이메일을 확인하고 짧은 HttpOnly 세션을 만든다.
 
 로컬 CMS는 callback에 설정된 origin으로 주소를 통일한다. `localhost`로 접속하더라도 설정이 `127.0.0.1`이면 그 주소로 이동해 OAuth cookie가 callback에서 유지된다.
 

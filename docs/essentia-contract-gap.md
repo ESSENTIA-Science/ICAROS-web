@@ -1,6 +1,6 @@
 # ICAROS ↔ ESSENTIA 게시글 연동 현황
 
-ESSENTIA 서비스 API와 HTTP 오류 처리 수정은 `main`·`prod`에 병합하여 운영 배포했다. ICAROS CMS는 `ICAROS-api/src/essentia/posts.ts`를 통해서만 ESSENTIA 게시글을 읽고 쓴다. `icaros` 스키마에 신규 게시글 사본을 만들지 않는다. 로컬 ESSENTIA API가 8081에서 실행 중이고 `docs/.local/essentia-service-token`이 있으면 기본 `./dev.sh`가 연결한다. 운영 연결 설정과 로컬 기본 대상 선택을 적용했다. 실행 중인 로컬 서버에는 사용자가 재시작한 뒤 반영된다.
+ESSENTIA 서비스 API와 HTTP 오류 처리 수정은 `main`·`prod`에 병합하여 운영 배포했다. ICAROS CMS는 `ICAROS-api/src/essentia/posts.ts`를 통해서만 ESSENTIA 게시글을 읽고 쓴다. `icaros` 스키마에 신규 게시글 사본을 만들지 않는다. 로컬 ESSENTIA API가 8081에서 실행 중이고 `docs/.local/essentia-service-token`이 있으면 기본 `./dev-static.sh`가 연결한다. 운영 연결 설정과 로컬 기본 대상 선택을 적용했다. 실행 중인 로컬 서버에는 사용자가 재시작한 뒤 반영된다.
 
 ## 공통 저장 계약
 
@@ -19,7 +19,7 @@ ESSENTIA 커뮤니티 자체 화면은 `forum_posts` 본문을 읽는다. 첨부
 
 ## 로컬 ICAROS → 운영 ESSENTIA 연결
 
-`./dev.sh`는 환경 변수 또는 추적하지 않는 대상 선택 파일로 연결 대상을 정한다. 둘 다 없으면 로컬 모드다. 명시적으로 `ICAROS_ESSENTIA_TARGET=production`을 설정하면 서버·컨테이너 시작 전에 `docs/.local/essentia-production.env`를 읽고 필수 설정을 검증한다. 운영 모드에서는 로컬 8081 자동 연결과 로컬 토큰 주입을 건너뛰며, 설정 누락·오류가 있어도 로컬로 전환하지 않는다.
+`./dev-static.sh`는 환경 변수 또는 추적하지 않는 대상 선택 파일로 연결 대상을 정한다. 둘 다 없으면 로컬 모드다. 명시적으로 `ICAROS_ESSENTIA_TARGET=production`을 설정하면 서버·컨테이너 시작 전에 `docs/.local/essentia-production.env`를 읽고 필수 설정을 검증한다. 운영 모드에서는 로컬 8081 자동 연결과 로컬 토큰 주입을 건너뛰며, 설정 누락·오류가 있어도 로컬로 전환하지 않는다.
 
 설정 파일은 Git에서 제외된 `docs/.local/`에 두고 본인 소유의 일반 파일에 `chmod 600`을 적용한다. 신뢰하는 shell 변수 할당만 넣는다. 토큰과 실제 프로젝트 이름은 문서·커밋·터미널 출력에 남기지 않는다.
 
@@ -42,10 +42,10 @@ bash scripts/essentia-production-smoke.sh
 승인받은 운영 배포·마이그레이션과 서비스 설정 적용을 마친 뒤 연결을 활성화하는 명령은 다음과 같다.
 
 ```bash
-ICAROS_ESSENTIA_TARGET=production ./dev.sh
+ICAROS_ESSENTIA_TARGET=production ./dev-static.sh
 ```
 
-승인된 운영 연동 대상은 추적하지 않는 `docs/.local/essentia-target`에 `production`으로 저장한다. 이 파일이 있으면 `./dev.sh`도 운영 연결을 선택한다. 환경 변수 `ICAROS_ESSENTIA_TARGET=local`을 명시하면 로컬 모드로 전환할 수 있다. 기존 실행 중 프로세스에는 반영되지 않으므로 사용자가 재시작해야 한다.
+승인된 운영 연동 대상은 추적하지 않는 `docs/.local/essentia-target`에 `production`으로 저장한다. 이 파일이 있으면 `./dev-static.sh`도 운영 연결을 선택한다. 환경 변수 `ICAROS_ESSENTIA_TARGET=local`을 명시하면 로컬 모드로 전환할 수 있다. 기존 실행 중 프로세스에는 반영되지 않으므로 사용자가 재시작해야 한다.
 
 **실제 쓰기 대상:** ICAROS 콘텐츠 DB와 미디어 업로드는 기존 로컬 PostgreSQL/MinIO를 사용하지만, CMS 게시글 생성·수정·게시 및 전체 게시 과정의 게시글 승격은 운영 ESSENTIA `/api/service/icaros/posts`에 쓰기를 보낸다. 공개 웹 빌드도 운영 ESSENTIA 스냅샷을 읽는다. AWS `essentia` profile은 기존 운영 미디어 읽기에 사용하며 서비스 API 인증은 별도 Bearer 토큰이다. 이번 운영 배포·마이그레이션과 실제 테스트는 사용자 승인 후 수행했다. 이후 추가 운영 변경은 해당 작업의 승인 범위를 따른다.
 

@@ -695,3 +695,28 @@ test('video fields carry only a YouTube ID', () => {
     assert.throws(() => validateSnapshot(vehicle, publicRoot), /invalid video/)
   }
 })
+
+test('local member projection carries the optional position title', async () => {
+  const { localMemberSnapshot } = await import('../../../scripts/build-web-local.mjs')
+  const base = { id: 'local-title', name: '합성 부원', role: null, public_squad: null, department_ids: [], school: null, bio_md: null }
+  assert.equal(localMemberSnapshot({ ...base, position_title: '부장' }, null, () => '').positionTitle, '부장')
+  assert.equal(localMemberSnapshot(base, null, () => '').positionTitle, null)
+})
+
+test('local placeholder media writes a file of the right kind without downloading', async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { writePlaceholderMedia } = await import('../../../scripts/build-web-local.mjs')
+  const directory = mkdtempSync(resolve(tmpdir(), 'icaros-placeholder-test-'))
+  try {
+    const image = resolve(directory, 'a.webp'); writePlaceholderMedia({ mime: 'image/webp', entity_type: 'rocket' }, image)
+    assert.equal(readFileSync(image).subarray(8, 12).toString('ascii'), 'WEBP')
+    const portrait = resolve(directory, 'b.jpg'); writePlaceholderMedia({ mime: 'image/jpeg', entity_type: 'member' }, portrait)
+    assert.deepEqual(readFileSync(portrait), readFileSync(resolve(publicRoot, 'assets/img/member/profile.webp')))
+    const pdf = resolve(directory, 'c.pdf'); writePlaceholderMedia({ mime: 'application/pdf' }, pdf)
+    assert.match(readFileSync(pdf, 'latin1'), /^%PDF-1\.4[\s\S]*%%EOF\s*$/)
+    const model = resolve(directory, 'd.glb'); writePlaceholderMedia({ mime: 'model/gltf-binary' }, model)
+    assert.equal(readFileSync(model).subarray(0, 4).toString('ascii'), 'glTF')
+    assert.throws(() => writePlaceholderMedia({ mime: 'text/html' }, resolve(directory, 'e.html')), /placeholder/i)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})

@@ -1,0 +1,55 @@
+# ./dev.sh 가 띄우는 로컬 개발 묶음(compose 프로젝트 icaros-dev). 운영과 무관하다.
+# db: 운영 클론을 복원한 로컬 PostgreSQL. 서비스 정의는 legacy/compose.yaml 의 db 와 같고 볼륨도 같다(icaros-dev_icaros-pgdata).
+# web: Next dev 서버. 사이트는 http://127.0.0.1:4200/ 이다.
+#   macOS 의 node_modules 를 리눅스 컨테이너에 쓰면 네이티브 모듈이 깨지므로 node_modules 는 named volume 에 두고
+#   컨테이너 안에서 npm ci 를 한다. .next 도 호스트의 빌드 결과와 섞이지 않게 볼륨에 둔다.
+name: icaros-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: icaros-db
+    environment:
+      POSTGRES_USER: icaros
+      POSTGRES_PASSWORD: icaros_local_dev
+      POSTGRES_DB: icaros
+    ports:
+      - "5435:5432"
+    volumes:
+      - icaros-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U icaros -d icaros"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    image: node:22-bookworm-slim
+    container_name: icaros-web-dev
+    working_dir: /app
+    command: ["sh", "scripts/dev-container.sh"]
+    environment:
+      ICAROS_LOCAL_DATABASE_URL: postgres://icaros:icaros_local_dev@db:5432/icaros
+      ICAROS_DEV_SKIP_MEDIA: "1"
+      ICAROS_DEV_SNAPSHOT_ONLY: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - .:/app
+      - icaros-node-modules:/app/node_modules
+      - icaros-cms-node-modules:/app/apps/cms/node_modules
+      - icaros-web-node-modules:/app/apps/web/node_modules
+      - icaros-contracts-node-modules:/app/packages/contracts/node_modules
+      - icaros-web-next:/app/apps/web/.next
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  icaros-pgdata:
+  icaros-node-modules:
+  icaros-cms-node-modules:
+  icaros-web-node-modules:
+  icaros-contracts-node-modules:
+  icaros-web-next:
