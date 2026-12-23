@@ -118,7 +118,7 @@ it('measures repeated feed work using the current synthetic count and a growth f
   console.log('Synthetic feed measurement (single process; not a full Next build):', JSON.stringify(samples))
 })
 
-import { groupBySquad, memberAffiliation, type MemberDto } from '../src/app/(public)/member/_data'
+import { groupBySquad, memberAffiliation, primarySquadKey, type MemberDto } from '../src/app/(public)/member/_data'
 import MemberCard from '../src/components/member/MemberCard'
 
 it('shows every assigned department on the member card in either department section', () => {
@@ -146,6 +146,34 @@ it('shows the member position title only when one is set', () => {
   const plain = renderToStaticMarkup(<MemberCard member={{ ...base, positionTitle: null }} departmentLabel="비행제어부" />)
   expect(plain).not.toContain('positionTitle')
   expect(plain).not.toContain('이관된 역할 문구')
+})
+
+it('shows a multi-department member biography only in the representative slot', () => {
+  const departments = [
+    { id: 'lead', name: '총괄', sortOrder: 0, leadMemberId: 'member' },
+    { id: 'propulsion', name: '추진공학부', sortOrder: 2 },
+  ]
+  const member: MemberDto = { id: 'member', name: '테스트 대표', role: null, squad: null, departmentIds: ['propulsion', 'lead'],
+    positionTitle: '대표', school: '테스트고', bioMd: '대표 소개글', imageSrc: '/assets/img/member/profile.webp', hasPhoto: false }
+  expect(primarySquadKey(member, departments)).toBe('squad:lead')
+  const groups = groupBySquad([member], departments)
+  const html = groups.map(group => renderToStaticMarkup(<MemberCard member={group.members[0]!}
+    departmentLabel={memberAffiliation(member, departments, group.squad ?? '기타')}
+    compact={primarySquadKey(member, departments) !== group.key} />))
+  expect(groups.map(group => group.key)).toEqual(['squad:lead', 'squad:propulsion'])
+  expect(html[0]).toContain('대표 소개글')
+  expect(html[0]).toContain('테스트고')
+  expect(html[1]).not.toContain('대표 소개글')
+  expect(html[1]).not.toContain('테스트고')
+  expect(html[1]).toContain('테스트 대표')
+  expect(html[1]).toContain('>대표<')
+})
+
+it('uses the first selected department as the representative slot when the member leads none', () => {
+  const departments = [{ id: 'a', name: 'A', sortOrder: 0 }, { id: 'b', name: 'B', sortOrder: 1 }]
+  const member: MemberDto = { id: 'm', name: 'n', role: null, squad: null, departmentIds: ['b', 'a'], school: null, bioMd: 'x', imageSrc: '/assets/img/member/profile.webp', hasPhoto: false }
+  expect(primarySquadKey(member, departments)).toBe('squad:b')
+  expect(primarySquadKey({ ...member, departmentIds: undefined, squads: ['옛 부서', '다른'] }, departments)).toBe('squad:옛 부서')
 })
 
 it('renders member biography Markdown while blocking embedded images and raw HTML', () => {

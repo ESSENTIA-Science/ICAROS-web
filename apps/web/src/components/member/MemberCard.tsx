@@ -34,8 +34,12 @@ const BIO_DISALLOWED: readonly string[] = ['img']
  * 그쪽은 `measure` + `--fs-body-l` 로 **본문 페이지 폭**에 고정돼 있고, 여기 글은 카드 옆
  * 좁은 칸에 선다. 스타일만 카드 크기로 낮췄고 파이프라인은 손대지 않았다.
  */
-export default function MemberCard({ member, departmentLabel }: { member: MemberDto; departmentLabel: string }) {
-  const bio = member.bioMd?.trim() || null
+/**
+ * `compact` 는 같은 멤버가 대표 칸이 아닌 다른 부서 칸에 다시 나올 때다 — 이름·사진·직책만 그리고
+ * 소속·학교·소개글은 대표 칸 한 곳에만 둔다(`primarySquadKey`). 같은 설명이 두 번 뜨지 않게 하기 위함이다.
+ */
+export default function MemberCard({ member, departmentLabel, compact = false }: { member: MemberDto; departmentLabel: string; compact?: boolean }) {
+  const bio = compact ? null : member.bioMd?.trim() || null
 
   return (
     <li className={styles.card} data-bio={bio === null ? undefined : ''} data-reveal-item="">
@@ -55,8 +59,8 @@ export default function MemberCard({ member, departmentLabel }: { member: Member
         <div className={styles.body}>
           <p className={styles.name}>{member.name}</p>
           {member.positionTitle ? <p className={styles.positionTitle}>{member.positionTitle}</p> : null}
-          <p className={styles.role}>{departmentLabel}</p>
-          {member.school ? <p className={styles.school}>{member.school}</p> : null}
+          {compact ? null : <p className={styles.role}>{departmentLabel}</p>}
+          {!compact && member.school ? <p className={styles.school}>{member.school}</p> : null}
         </div>
       </div>
 

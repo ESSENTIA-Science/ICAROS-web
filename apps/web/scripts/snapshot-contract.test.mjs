@@ -536,7 +536,7 @@ test('department catalogs and ID assignments validate while older snapshots rema
   assert.doesNotThrow(() => validateSnapshot(data, publicRoot))
 })
 
-test('member department ID groups render catalog order and all affiliations on each card', () => {
+test('member department ID groups render catalog order and affiliations, school and bio only in the representative slot', () => {
   const data = clone(); const leadId = '123e4567-e89b-42d3-a456-426614174020'
   data.departments = departments.map(department => ({ ...department, leadMemberId: leadId }))
   const bioId = '123e4567-e89b-42d3-a456-426614174012'; const sha = 'c'.repeat(64)
@@ -564,11 +564,11 @@ test('member department ID groups render catalog order and all affiliations on e
     assert.equal(cards.length, 5)
     assert.match(cards[0], /제작부 · 전자부/); assert.match(cards[0], /합성 복수 부원/)
     assert.match(cards[1], /전자부 · 제작부/); assert.match(cards[1], /기존 첫 부원/)
-    assert.match(cards[2], /제작부 · 전자부/); assert.match(cards[2], /합성 복수 부원/)
-    assert.match(cards[3], /전자부 · 제작부/); assert.match(cards[3], /기존 첫 부원/); assert.match(cards[4], /기타/)
+    // 대표 칸: 리더로 지정된 부서 중 가장 앞(전자부), 리더가 아니면 고른 첫 부서. 다른 칸은 이름·사진·직책만.
+    assert.match(cards[2], /합성 복수 부원/); assert.doesNotMatch(cards[2], /제작부 · 전자부|텍스트 소개/)
+    assert.match(cards[3], /기존 첫 부원/); assert.doesNotMatch(cards[3], /전자부 · 제작부/); assert.match(cards[4], /기타/)
     assert.doesNotMatch(html, /저장된 역할|이전 부서명|승인 사진|\/api\/media\//)
     assert.match(cards[0], /텍스트 소개/)
-    assert.match(cards[2], /텍스트 소개/)
   } finally { rmSync(temp, { force: true }) }
 })
 

@@ -39,3 +39,23 @@ export function groupBySquad(members: readonly MemberDto[], departments: readonl
   if (unassigned.length) out.push({ squad: null, key: 'unassigned', members: unassigned })
   return out
 }
+
+/**
+ * 한 멤버가 여러 부서 칸에 나올 때 소개글·소속·학교를 보여 줄 **대표 칸** 하나를 고른다.
+ * 1) 그 멤버가 리더(맨 위 표시)로 지정된 부서 중 부서 순서가 가장 앞인 칸
+ * 2) 없으면 멤버가 고른 부서 순서(departmentIds)의 첫 칸 — 화면에 실제로 그려지는 칸만 센다
+ * 3) 부서 ID 가 없는 옛 스냅샷은 squads/squad 의 첫 칸
+ * 반환값은 groupBySquad 의 key 와 같은 형식이다.
+ */
+export function primarySquadKey(member: MemberDto, departments: readonly Department[] = []): string {
+  const known = new Set(departments.map(department => department.id.toLowerCase()))
+  const own = member.departmentIds?.map(id => id.toLowerCase()).filter(id => known.has(id))
+  if (member.departmentIds !== undefined) {
+    const lead = [...departments].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
+      .find(department => department.leadMemberId?.toLowerCase() === member.id.toLowerCase() && own?.includes(department.id.toLowerCase()))
+    if (lead) return `squad:${lead.id.toLowerCase()}`
+    return own?.[0] ? `squad:${own[0]}` : 'unassigned'
+  }
+  const first = member.squads?.[0] ?? member.squad
+  return first ? `squad:${first}` : 'unassigned'
+}
