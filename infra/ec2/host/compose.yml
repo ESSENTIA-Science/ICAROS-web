@@ -82,6 +82,9 @@ services:
       DB_CA_BUNDLE_PATH: /etc/icaros-db/ca.pem
       DB_POOL_MAX: "5"
       ICAROS_RECONCILE: ${ICAROS_RECONCILE:-on}
+      # 게시가 끝나면 icaros.kr CloudFront 캐시를 무효화한다(api 의 handler.ts). 비밀값이 아니다.
+      # icaros-runtime 역할에 cloudfront:CreateInvalidation 이 없으면 무효화만 실패해 로그를 남기고 게시는 정상이다.
+      ICAROS_CDN_DISTRIBUTION_ID: E3U0LI9JFDL8AF
       # 아래는 Lambda 환경과 같은 이름·값(/etc/icaros/icaros.env)
       DATABASE_URL: ${DATABASE_URL:?}
       DB_TLS_SERVERNAME: ${DB_TLS_SERVERNAME:?}
