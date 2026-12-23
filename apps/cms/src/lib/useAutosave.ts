@@ -82,13 +82,16 @@ export class AutosaveController {
 }
 
 export function useAutosave({ key, dirty, enabled = true, save, delay = 700, fingerprint = String(dirty) }: Options) {
-  const [state, setState] = useState<{ status: AutosaveStatus; error: string }>({ status: 'idle', error: '' })
+  const [state, setState] = useState<{ status: AutosaveStatus; error: string; savedAt: Date | null; savedKey: string }>({ status: 'idle', error: '', savedAt: null, savedKey: key })
   const controller = useMemo(() => new AutosaveController(key, (status, error) => {
-    setState(previous => previous.status === status && previous.error === error ? previous : { status, error })
+    setState(previous => previous.status === status && previous.error === error && (status !== 'saved' || previous.savedKey === key) ? previous
+      : { status, error, savedAt: status === 'saved' ? new Date() : previous.savedKey === key ? previous.savedAt : null, savedKey: key })
   }), [key])
   useLayoutEffect(() => {
     controller.configure({ dirty, enabled, save, delay, fingerprint })
   }, [controller, dirty, enabled, save, delay, fingerprint])
   useLayoutEffect(() => () => controller.detach(), [controller])
-  return { ...state, flush: () => controller.flush(), reset: () => controller.reset() }
+  // A save time belongs to one record; switching records starts without one.
+  const savedAt = state.savedKey === key ? state.savedAt : null
+  return { status: state.status, error: state.error, savedAt, flush: () => controller.flush(), reset: () => controller.reset() }
 }

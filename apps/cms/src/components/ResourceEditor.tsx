@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { resourcesApi } from '../lib/api/resources'
 import { useAutosave } from '../lib/useAutosave'
+import { saveStatusLabel } from '../lib/saveStatus'
 import { noteCmsChange, trackCmsOperation } from '../lib/cmsChanges'
 import { fields, resourceLabels, type ResourceKind, type ResourceRecord } from '../lib/resources'
 import MarkdownField from './MarkdownField'
@@ -218,7 +219,7 @@ export default function ResourceEditor({ kind, onChanged, optionsRevision = 0 }:
     {readOnly && <p className="notice" role="status">{import.meta.env.VITE_ICAROS_DEMO === '1' ? '로컬 DB 미리보기는 읽기 전용입니다.' : '이 콘텐츠 종류는 저장 API가 아직 연결되지 않았습니다.'}</p>}
     {error && <p className="notice error" role="alert">{error}</p>}{message && <p className="notice" role="status">{message}</p>}
     {!readOnly && <p className="hint">변경 사항은 자동 저장되고, 몇 초 안에 사이트에 자동 반영됩니다.</p>}
-    {!readOnly && <p className="hint" role="status">{invalid && dirty ? invalid : { idle: '자동 저장 대기', pending: '저장 대기 중…', saving: '저장 중…', saved: '자동 저장됨', error: '자동 저장 실패' }[autosave.status]}</p>}
+    {!readOnly && <p className="hint" role="status">{invalid && dirty ? invalid : saveStatusLabel(autosave.status, autosave.savedAt)}</p>}
     {autosave.error && <p className="notice error" role="alert">{autosave.error}</p>}
     {conflict && <div className="notice" role="status"><p>다른 관리자의 변경과 충돌했습니다. 내 입력은 보존되어 있으며 자동 저장을 중지했습니다.</p><button type="button" disabled={busy || loading} onClick={() => void refresh()}>내 수정본 유지하며 최신본 확인</button>{latestChecked && <><pre>{active ? JSON.stringify(active, null, 2) : '서버에서 삭제된 항목입니다.'}</pre><button type="button" disabled={busy || loading} onClick={() => resolveConflict(true)}>내 수정본 재적용</button><button type="button" disabled={busy || loading} onClick={() => resolveConflict(false)}>수정본 폐기</button></>}</div>}
     {membersInDepartment.length > 0 && <p className="notice">배정 인원 {membersInDepartment.length}명: {membersInDepartment.map(title).join(', ')}. 삭제하려면 먼저 멤버를 다른 부서 또는 미배정으로 변경하세요.</p>}

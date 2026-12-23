@@ -51,11 +51,30 @@ export function shouldAutoReflect(state: { revision: number; publishedRevision: 
     state.revision > state.publishedRevision && state.revision !== lastAttemptRevision
 }
 
+type StatusState = { revision: number; publishedRevision: number; pending: number; errors: readonly unknown[]; jobId: string | null }
+
+/** Top bar wording, matching the MSC CMS save states. A failed reflect is the only state that needs the admin. */
+export function publicationStatusLabel(state: StatusState, posting: boolean, reflectError: string) {
+  if (posting || state.jobId !== null) return '사이트 반영 중'
+  if (state.errors.length) return '저장 실패, 다시 시도'
+  if (state.pending) return '저장 중'
+  if (reflectError) return '반영 실패'
+  return state.revision > state.publishedRevision ? '저장됨 · 곧 사이트에 반영' : '저장됨'
+}
+
+/** Status line plus, only after a failed reflect, a retry. There is no save button: edits save themselves. */
+export function PublicationStatus({ label, error, onRetry, busy = false }: { label: string; error: string; onRetry?: () => void; busy?: boolean }) {
+  return <div className="publicationControls">
+    <span role="status" className="publicationStatus">{label}</span>
+    {onRetry && <button className="primary" type="button" disabled={busy} onClick={onRetry}>다시 반영</button>}
+    {error && <p className="notice error" role="alert">{error}</p>}
+  </div>
+}
+
 export default function PublicationControls({ onSessionExpired }: { onSessionExpired?: () => void } = {}) {
   const changes = useCmsChanges()
-  const [open, setOpen] = useState(false)
   const [posting, setPosting] = useState(false)
-  const [message, setMessage] = useState('')
+  const [, setMessage] = useState('')
   const [error, setError] = useState('')
   // Latest callback via ref so an inline prop does not restart polling on every render.
   const sessionExpired = useRef(onSessionExpired)
@@ -82,7 +101,7 @@ export default function PublicationControls({ onSessionExpired }: { onSessionExp
     return () => { cancelled = true; window.clearInterval(timer) }
   }, [changes.jobId])
 
-  // One automatic attempt per revision; a failure waits for the next edit or the manual button.
+  // One automatic attempt per revision; a failure waits for the next edit or the retry button.
   const lastAutoRevision = useRef<number | null>(null)
   const reflectRef = useRef<() => Promise<void>>(async () => {})
   useEffect(() => {
@@ -97,7 +116,7 @@ export default function PublicationControls({ onSessionExpired }: { onSessionExp
 
   async function reflectChanges() {
     if (posting || changes.jobId || demo) return
-    setPosting(true); setError(''); setMessage('저장한 내용을 사이트에 반영하는 중입니다.')
+    setPosting(true); setError(''); setMessage('')
     try {
       await flushCmsChanges()
       const captured = getCmsChanges()
@@ -125,19 +144,7 @@ export default function PublicationControls({ onSessionExpired }: { onSessionExp
   }
   useEffect(() => { reflectRef.current = reflectChanges })
   const building = posting || changes.jobId !== null
-  const pending = changes.revision > changes.publishedRevision || changes.pending > 0
-  return <div className="publicationControls">
-    <span role="status" className="publicationStatus">{building ? '사이트 반영 중' : changes.errors.length ? '자동 저장 오류' : changes.pending ? '자동 저장 중…' : pending ? '저장됨 · 곧 사이트에 반영' : '모든 변경사항 반영됨'}</span>
-    <button className="primary" type="button" disabled={demo || building} onClick={() => { setOpen(true); setError(''); setMessage('') }}>{building ? '반영 중…' : '지금 반영하기'}</button>
-    {open && <div className="publicationBackdrop"><section className="card publicationDialog" role="dialog" aria-modal="true" aria-labelledby="publication-title">
-      <h2 id="publication-title">변경사항 반영하기</h2>
-      <p>변경사항은 저장 후 자동으로 사이트에 반영됩니다. 자동 반영이 실패했을 때 여기서 다시 반영할 수 있습니다.</p>
-      <p>반영은 보통 몇 초 안에 끝납니다. 게시글은 ESSENTIA 커뮤니티에도 함께 공개됩니다.</p>
-      <p className="hint">반영 중 추가로 수정한 내용은 다음 반영에 포함됩니다.</p>
-      {message && <p className="notice" role="status">{message}</p>}
-      {error && <p className="notice error" role="alert">{error}</p>}
-      <div className="actions"><button type="button" disabled={building} onClick={() => setOpen(false)}>{message && !pending ? '닫기' : '취소'}</button><button className="primary" type="button" disabled={building || (message === '변경사항이 사이트에 반영되었습니다.' && !pending)} onClick={() => void reflectChanges()}>{building ? '반영 중…' : '전체 사이트 반영'}</button></div>
-    </section></div>}
-    {!open && error && <p className="notice error" role="alert">{error}</p>}
-  </div>
+  const retry = !demo && !building && error !== '' && changes.pending === 0 && changes.errors.length === 0
+  return <PublicationStatus label={publicationStatusLabel(changes, posting, error)} error={error}
+    onRetry={retry ? () => void reflectChanges() : undefined} busy={building} />
 }

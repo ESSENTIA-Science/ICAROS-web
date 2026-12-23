@@ -1,13 +1,33 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import PublicationControls, { checkPublicationJob, shouldAutoReflect, warnBeforeLeaving } from './PublicationControls'
+import PublicationControls, { checkPublicationJob, PublicationStatus, publicationStatusLabel, shouldAutoReflect, warnBeforeLeaving } from './PublicationControls'
 import { api, ApiError } from '../lib/api/client'
 import { completeCmsPublication, getCmsChanges, noteCmsChange, startCmsPublication } from '../lib/cmsChanges'
 
-it('places one global publication action alongside the saving state', () => {
+it('shows only the saving state at the top, without a save or publish button (MSC style)', () => {
   const html = renderToStaticMarkup(<PublicationControls />)
-  expect(html).toContain('지금 반영하기')
-  expect(html).not.toContain('사이트 전체 게시</button>')
+  expect(html).toContain('role="status"')
+  expect(html).not.toContain('<button')
+  expect(html).not.toContain('지금 반영하기')
+})
+
+it('offers a retry button only after reflecting failed', () => {
+  const idle = renderToStaticMarkup(<PublicationStatus label="저장됨" error="" />)
+  expect(idle).not.toContain('<button')
+  const failed = renderToStaticMarkup(<PublicationStatus label="반영 실패" error="반영에 실패했습니다." onRetry={() => {}} />)
+  expect(failed).toContain('>다시 반영</button>')
+  expect(failed).toContain('role="alert"')
+})
+
+it('labels the top status like the MSC CMS', () => {
+  const base = { revision: 2, publishedRevision: 2, pending: 0, errors: [] as unknown[], jobId: null as string | null }
+  expect(publicationStatusLabel(base, false, '')).toBe('저장됨')
+  expect(publicationStatusLabel({ ...base, pending: 1 }, false, '')).toBe('저장 중')
+  expect(publicationStatusLabel({ ...base, errors: ['x'] }, false, '')).toBe('저장 실패, 다시 시도')
+  expect(publicationStatusLabel({ ...base, revision: 3 }, false, '')).toBe('저장됨 · 곧 사이트에 반영')
+  expect(publicationStatusLabel({ ...base, jobId: 'job' }, false, '')).toBe('사이트 반영 중')
+  expect(publicationStatusLabel(base, true, '')).toBe('사이트 반영 중')
+  expect(publicationStatusLabel({ ...base, revision: 3 }, false, '반영에 실패했습니다.')).toBe('반영 실패')
 })
 
 it('warns before closing with unpublished edits or an outstanding publication request', () => {
@@ -36,7 +56,7 @@ it('settles a vanished job on 404', async () => {
   vi.spyOn(api, 'publishStatus').mockRejectedValue(new ApiError('', 404))
   const io = pollIo()
   await checkPublicationJob('gone-job', io)
-  // Settling clears jobId, which re-enables the "변경사항 반영하기" button.
+  // Settling clears jobId, so the top bar can offer 다시 반영.
   expect(getCmsChanges().jobId).toBeNull()
   expect(io.setError).toHaveBeenCalledWith('반영 작업을 찾을 수 없습니다. 다시 반영해 주세요.')
   expect(io.onSessionExpired).not.toHaveBeenCalled()

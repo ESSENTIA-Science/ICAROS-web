@@ -5,6 +5,7 @@ import { validVehicleSpecs } from '../lib/vehicleSpecs'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api/client'
 import { useAutosave } from '../lib/useAutosave'
+import { saveStatusLabel } from '../lib/saveStatus'
 import type { ContentKind, ContentMap, Editable } from '../lib/api/types'
 import { editable, isDirty, publicationLabel } from '../lib/editor'
 import Preview from './Preview'
@@ -139,7 +140,7 @@ export default function Editor<K extends ContentKind>({ kind, record, onSaved, d
       {kind === 'rockets' && <div className="fields"><label>대표 이미지<input readOnly value={String((draft as Editable<'rockets'>).coverMediaId ?? '')} /><input aria-label="대표 이미지 업로드" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || demo || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadCover(file); event.target.value = '' }} /></label><ImagePreview key={(draft as Editable<'rockets'>).coverMediaId ?? 'none'} mediaId={(draft as Editable<'rockets'>).coverMediaId} alt="대표 이미지 미리보기" /><button type="button" disabled={disabled || demo || busy || !(draft as Editable<'rockets'>).coverMediaId} onClick={() => setDraft({ ...draft, coverMediaId: null })}>대표 이미지 연결 해제</button></div>}
       {kind === 'rockets' && <div className="fields"><YouTubeField label="기체 영상 YouTube 주소" value={(draft as Editable<'rockets'>).youtubeId} disabled={disabled || demo || busy} onChange={youtubeId => setDraft(previous => ({ ...previous, youtubeId }))} /></div>}
       {kind === 'rockets' && <label className="check"><input type="checkbox" disabled={disabled || demo || busy} checked={(draft as Editable<'rockets'>).published ?? true} onChange={event => setDraft({ ...draft, published: event.target.checked })} />공개</label>}
-      <p className="hint" role="status">{{ idle: '자동 저장 대기', pending: '저장 대기 중…', saving: '저장 중…', saved: '자동 저장됨', error: '자동 저장 실패' }[autosave.status]}</p>
+      <p className="hint" role="status">{saveStatusLabel(autosave.status, autosave.savedAt)}</p>
       {autosave.error && <p className="notice error" role="alert">{autosave.error}</p>}
 
     </section>

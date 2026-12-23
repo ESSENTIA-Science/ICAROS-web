@@ -38,8 +38,8 @@ async function setup(state, tab = 'members') {
     if (pathname.endsWith('/media/confirm')) { if (state.confirmGate) await state.confirmGate; return state.confirmFailure ? send(null, 503) : send({ id: second }) }
     if (pathname.endsWith('/preview')) return send({ mime: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5p0AAAAASUVORK5CYII=' })
     if (pathname.endsWith('/session')) return send({ userId: 'fixture-admin', email: 'fixture@example.invalid' })
-    if (pathname === '/api/admin/publish' && method === 'POST') { if (state.publishGate) await state.publishGate; state.publishedMembers = structuredClone(state.records.members); return send({ id: 'fixture-job', state: state.jobState }) }
-    if (pathname === '/api/admin/publish/fixture-job') return send({ id: 'fixture-job', state: state.jobState })
+    if (pathname === '/api/admin/publish' && method === 'POST') { if (state.publishGate) await state.publishGate; state.publishedMembers = structuredClone(state.records.members); state.jobCount = (state.jobCount ?? 0) + 1; return send({ id: `fixture-job-${state.jobCount}`, state: state.jobState }) }
+    if (pathname.startsWith('/api/admin/publish/fixture-job-')) return send({ id: pathname.split('/').at(-1), state: state.jobState })
     const pieces = pathname.split('/'), kind = pieces[4], id = pieces[5]
     const records = state.records[kind] ?? []
     if (kind === 'vehicles' && pieces[6]) {
@@ -303,7 +303,7 @@ try {
     const state = fixture(); state.loseCreate = true
     const { page, context } = await setup(state)
     await page.getByRole('button', { name: '새 항목', exact: true }).click(); await page.getByLabel('이름', { exact: true }).fill('lost response')
-    await page.getByText('자동 저장 실패', { exact: true }).waitFor()
+    await page.getByText('저장 실패, 다시 시도', { exact: true }).first().waitFor()
     await page.getByRole('button', { name: '항목 생성', exact: true }).click()
     await page.locator('.listItems').getByRole('button', { name: 'lost response', exact: true }).waitFor()
     const posts = state.calls.filter(call => call.method === 'POST'); assert.equal(posts.length, 2); assert.equal(posts[0].body.id, posts[1].body.id)
@@ -378,9 +378,8 @@ try {
     const png = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 2; canvas.getContext('2d').fillRect(0, 0, 2, 2); return canvas.toDataURL('image/png').split(',')[1] })
     await page.getByLabel('프로필 사진 업로드').setInputFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
     await waitUntil(() => state.calls.some(call => call.pathname.endsWith('/media/confirm')))
-    await page.getByRole('button', { name: '지금 반영하기', exact: true }).click()
-    await page.getByRole('button', { name: '전체 사이트 반영', exact: true }).click()
-    assert.equal(state.publishedMembers, undefined, 'publication must wait for the upload')
+    await new Promise(resolve => setTimeout(resolve, 2500))
+    assert.equal(state.publishedMembers, undefined, 'automatic reflect must wait for the upload')
     release()
     await waitUntil(() => state.publishedMembers !== undefined)
     assert.equal(state.publishedMembers[0].imageMediaId, second)
@@ -388,7 +387,7 @@ try {
     const photoSave = state.calls.findIndex(call => call.method === 'PUT' && call.body?.imageMediaId === second)
     assert.ok(photoSave > state.calls.findIndex(call => call.pathname.endsWith('/media/confirm')))
     assert.ok(photoSave < state.calls.findIndex(call => call.pathname === '/api/admin/publish'))
-    await page.getByText('모든 변경사항 반영됨', { exact: true }).waitFor()
+    await page.getByText('저장됨', { exact: true }).waitFor()
     await page.reload(); await page.locator('.listItems button').first().click()
     assert.equal(state.records.members[0].imageMediaId, second)
     assert.deepEqual(errors, []); await context.close()
@@ -402,13 +401,29 @@ try {
     const png = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 2; canvas.getContext('2d').fillRect(0, 0, 2, 2); return canvas.toDataURL('image/png').split(',')[1] })
     await page.getByLabel('프로필 사진 업로드').setInputFiles({ name: 'failed.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
     await waitUntil(() => state.calls.some(call => call.pathname.endsWith('/media/confirm')))
-    await page.getByRole('button', { name: '지금 반영하기', exact: true }).click()
-    await page.getByRole('button', { name: '전체 사이트 반영', exact: true }).click()
     release()
-    await page.locator('.publicationDialog [role="alert"]').waitFor()
+    await page.locator('[role="alert"]').first().waitFor()
+    await new Promise(resolve => setTimeout(resolve, 2500))
     assert.equal(state.calls.some(call => call.pathname === '/api/admin/publish'), false)
     assert.equal(state.records.members[0].imageMediaId, first)
     assert.deepEqual(errors, []); await context.close()
+  })
+  await scenario('top bar shows only the save state; a failed reflect offers 다시 반영', async () => {
+    const state = fixture(); state.jobState = 'failed'
+    const { page, context, errors } = await setup(state)
+    const topbar = page.locator('.topbar')
+    assert.deepEqual(await topbar.getByRole('button').allTextContents(), ['로그아웃'], 'no save or publish button at the top')
+    await page.locator('.listItems button').first().click(); await page.getByLabel('이름', { exact: true }).fill('reflect retry')
+    await topbar.getByText('반영 실패', { exact: true }).waitFor({ timeout: 10000 })
+    const retry = topbar.getByRole('button', { name: '다시 반영', exact: true })
+    await retry.waitFor()
+    if (process.env.ICAROS_TOPBAR_SHOTS) await page.screenshot({ path: path.join(process.env.ICAROS_TOPBAR_SHOTS, 'reflect-failed.png') })
+    state.jobState = 'published'; await retry.click()
+    await topbar.getByText('저장됨', { exact: true }).waitFor({ timeout: 10000 })
+    assert.equal(await topbar.getByRole('button', { name: '다시 반영' }).count(), 0)
+    if (process.env.ICAROS_TOPBAR_SHOTS) await page.screenshot({ path: path.join(process.env.ICAROS_TOPBAR_SHOTS, 'saved.png') })
+    assert.equal(state.calls.filter(call => call.pathname === '/api/admin/publish').length, 2, 'one automatic attempt, one retry')
+    assert.deepEqual(errors.filter(error => !error.includes('반영')), []); await context.close()
   })
   await scenario('two real browser tabs: the editing tab reflects automatically and both follow terminal polling', async () => {
     const state = fixture(); const { page, context } = await setup(state)
@@ -417,10 +432,10 @@ try {
     await waitUntil(() => state.records.members[0].name === 'tab change')
     // The editing tab reflects automatically after autosave; the other tab only follows the shared job.
     await secondPage.getByText('사이트 반영 중', { exact: true }).waitFor({ timeout: 10000 })
-    state.jobState = 'published'; await secondPage.getByText('모든 변경사항 반영됨', { exact: true }).waitFor({ timeout: 10000 }); await page.getByText('모든 변경사항 반영됨', { exact: true }).waitFor()
+    state.jobState = 'published'; await secondPage.getByText('저장됨', { exact: true }).waitFor({ timeout: 10000 }); await page.getByText('저장됨', { exact: true }).waitFor()
     const publishes = state.calls.filter(call => call.pathname === '/api/admin/publish'); assert.equal(publishes.length, 1, 'only the editing tab publishes')
     const publish = publishes[0]; assert.equal(publish.body.scope, 'all'); assert.ok(publish.body.idempotencyKey)
-    await secondPage.reload(); await secondPage.getByText('모든 변경사항 반영됨', { exact: true }).waitFor(); await context.close()
+    await secondPage.reload(); await secondPage.getByText('저장됨', { exact: true }).waitFor(); await context.close()
   })
   await scenario('actual hook unmount/remount retains detached pending queue and global flush saves latest payload', async () => {
     const context = await browser.newContext(); const page = await context.newPage(); await page.goto(`${origin}/admin/__hook`)

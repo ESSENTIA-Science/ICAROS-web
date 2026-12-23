@@ -33,9 +33,6 @@ h3 { font-size: 1.7rem; }
 .who button { font-size: 1.3rem; }
 .publicationControls { display: flex; align-items: center; gap: var(--sp-3); }
 .publicationStatus { color: var(--fg-muted); font-size: 1.2rem; }
-.publicationBackdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--sp-5); background: color-mix(in srgb, var(--fg) 55%, transparent); }
-.publicationDialog { width: min(100%, 52rem); max-height: 90dvh; overflow: auto; }
-.publicationDialog p { font-size: 1.4rem; }
 .autosaveStatus { margin-block: var(--sp-3); font-size: 1.3rem; color: var(--fg-muted); }
 .vehicleSpecsEditor { margin-block: var(--sp-5); }
 .vehicleSpecFields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(6rem, .5fr) auto; gap: var(--sp-2); align-items: end; margin-bottom: var(--sp-3); }
