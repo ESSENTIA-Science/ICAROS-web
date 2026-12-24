@@ -69,3 +69,45 @@ jobs:
           for path in / /member/ /posts/ /vehicles/ /sitemap.xml; do
             curl -fsS -o /dev/null -H 'Cache-Control: no-cache' "https://icaros.kr$path" || { echo "::error::smoke $path"; exit 1; }
           done
+
+  # 운영에 올린 라이브러리 목록을 남긴다. 취약점 검사는 ESSENTIA-Platform_BE 의 sbom-scan 이 매일 한다.
+  # 배포가 끝난 뒤의 별도 잡이라 여기서 실패해도 배포는 그대로다.
+  sbom:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.ICAROS_WEB_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      # 배포한 이미지를 그대로 읽는다. OS 패키지와 Java · Node 런타임까지 담긴다.
+      - name: SBOM 생성 · 업로드 (이미지)
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          DEST: s3://essentia-sci-prod/sbom/raw/icaros/web
+        run: |
+          set -euo pipefail
+          docker pull -q --platform linux/arm64 "$IMAGE"
+          docker save "$IMAGE" -o "$RUNNER_TEMP/image.tar"
+          # v1.58.0
+          docker run --rm -v "$RUNNER_TEMP:/w" anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 \
+            -q docker-archive:/w/image.tar -o cyclonedx-json@1.6 > "$RUNNER_TEMP/image.cdx.json"
+          jq -ce --arg c "$GITHUB_SHA" --arg t "$(date -u +%FT%TZ)" \
+            '{commit: $c, generatedAt: $t, payload: (.components |= map(select(.type != "file")) | del(.dependencies))}' \
+            "$RUNNER_TEMP/image.cdx.json" > "$RUNNER_TEMP/image.json"
+          aws s3 cp "$RUNNER_TEMP/image.json" "$DEST/history/$(date -u +%F)-${GITHUB_SHA::7}.image.json" --only-show-errors
+          aws s3 cp "$RUNNER_TEMP/image.json" "$DEST/latest.image.json" --only-show-errors
+      # 브라우저로 가는 라이브러리는 번들에 합쳐져 이미지에 남지 않는다. lockfile 도 함께 올린다.
+      - name: lockfile 업로드
+        env:
+          DEST: s3://essentia-sci-prod/sbom/raw/icaros/web
+        run: |
+          set -euo pipefail
+          jq -ce --arg c "$GITHUB_SHA" --arg t "$(date -u +%FT%TZ)" '{commit: $c, generatedAt: $t, payload: .}' \
+            package-lock.json > "$RUNNER_TEMP/lock.json"
+          aws s3 cp "$RUNNER_TEMP/lock.json" "$DEST/history/$(date -u +%F)-${GITHUB_SHA::7}.lock.json" --only-show-errors
+          aws s3 cp "$RUNNER_TEMP/lock.json" "$DEST/latest.lock.json" --only-show-errors
