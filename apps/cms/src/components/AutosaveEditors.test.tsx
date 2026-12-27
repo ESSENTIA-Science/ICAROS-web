@@ -211,7 +211,7 @@ it('saves vehicle order after flushing edits, by arrow and by number, and reload
   await settle(); tree = render(VehicleMediaEditor)
   expect(order).toEqual(['flush', 'global', 'reorder'])
   expect(api.reorderRockets).toHaveBeenLastCalledWith([{ id: 'nuri', version: 'v1' }, { id: 'raon', version: 'v1' }])
-  expect(elements(tree).filter(node => node.props.className === 'listItem').map(node => node.key)).toEqual(['nuri', 'raon'])
+  expect(elements(tree).filter(node => node.props.className === 'listRow').map(node => node.key)).toEqual(['nuri', 'raon'])
   await settle(); tree = render(VehicleMediaEditor)
   expect(elements(tree).find(node => node.props['aria-label'] === '선택한 기체의 순서')?.props.value).toBe('2')
   change(elements(tree).find(node => node.props['aria-label'] === '선택한 기체의 순서')!, '1')
